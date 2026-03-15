@@ -1,5 +1,6 @@
 import {RequestHandler} from "express";
 import Logger from "../../config/logger";
+import * as blogModels from "../models/blog.model"
 
 export const getAllBlogs: RequestHandler = async (req, res) => {
     try {
@@ -63,9 +64,10 @@ export const deleteBlog: RequestHandler = async (req, res) => {
 
 export const getCategories: RequestHandler = async(req, res): Promise<void> => {
     try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
-        return;
+
+        const result = await blogModels.getCategories();
+        res.status(200).json(result);
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
@@ -75,14 +77,16 @@ export const getCategories: RequestHandler = async(req, res): Promise<void> => {
 
 export const getCities: RequestHandler = async(req, res): Promise<void> => {
     try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
-        return;
+
+        const result = await blogModels.getCities();
+        res.status(200).json(result);
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
         res.status(500).send();
     }
+
 }
 
 export const getSeries: RequestHandler = async (req, res): Promise<void> => {

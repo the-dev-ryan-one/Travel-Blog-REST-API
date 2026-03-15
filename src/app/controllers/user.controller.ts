@@ -1,52 +1,184 @@
 import {RequestHandler} from "express";
 import Logger from '../../config/logger';
+import * as userModels from '../models/user.model';
+import {validate} from '../services/validator';
+import * as schemas from '../resources/schemas.json';
+import {getPool} from "../../config/db";
+import {RowDataPacket} from "mysql2";
+import * as passwordServices from "../services/passwords";
+
+import crypto from 'crypto';
+import logger from "../../config/logger";
+import {getuserSeries, viewUserDetails} from "../models/user.model";
+
+
 
 const register: RequestHandler = async (req, res): Promise<void> => {
+
+    const validated = await validate(schemas.user_register, req.body);
+    if (validated !== true) {
+
+        res.status(400).send("Bad request");
+        return;
+
+    }
+
+    const sqlQuery = "SELECT id FROM user WHERE email = ?";
+
+    const [sqlResponse] = await getPool().query<RowDataPacket[]>(sqlQuery, [req.body.email]);
+
+    if (sqlResponse.length > 0) {
+
+        res.status(403).send(" Forbidden. Email already in use");
+        return;
+    }
+
     try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+        const result = await userModels.registerUser( req.body.firstName, req.body.lastName, req.body.email, req.body.password );
+        res.status(201).json({ userId: result.insertId });
         return;
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
-        res.status(500).send();
+        res.status(500).send("Internal Sever Error");
     }
 }
 
 const login: RequestHandler = async (req, res): Promise<void> => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+
+
+    Logger.http('Logging in User');
+
+    // Validate request body against the conversation schema
+    const validation = await validate(schemas.user_login , req.body);
+
+    if (validation !== true) {
+        res.status(400).send("Bad Request");
         return;
-    } catch (error) {
-        Logger.error(error);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
     }
+
+    try {
+        const result = await userModels.loginUser(req.body.email , req.body.password);
+
+        if (result.length == 0) {
+            res.status(401).send("Unauthorized. Incorrect email/password");
+            return;
+        }
+
+        const [user] = result;
+
+        if (user.password !== req.body.password) {
+            res.status(401).send("Unauthorized. Incorrect email/password");
+            return;
+        }
+
+            const randToken = crypto.randomBytes(32).toString('hex');
+            await userModels.updateAuthToken(req.body.email , randToken);
+
+        res.status(200).json({userId: user.user_id , token: randToken});
+
+    } catch(err) {
+        Logger.error(err);
+        res.status(500).send(`Internal Server Error`);
+    }
+
+
 }
 
 const logout: RequestHandler = async (req, res): Promise<void> => {
+
+    Logger.http('Logging out User');
+
+    console.log(req.headers['x-authorization'].toString());
+
     try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
-        return;
-    } catch (error) {
-        Logger.error(error);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
+        const result = await userModels.logoutUser(req.headers['x-authorization'].toString() );
+
+        console.log("printing header : " , result);
+
+        if (result == 0) {
+            res.status(401).send("Unauthorized. No authorization Cannot log out if you are not authenticated" );
+            return;
+        }
+
+        res.status(200).send("OK");
+
+    } catch(err) {
+        Logger.error(err);
+        res.status(500).send(`Internal Server Error`);
     }
+
+
 }
 
 const view: RequestHandler = async (req, res): Promise<void> => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+    Logger.http("view user records");
+    console.log("*******************" , req)
+
+    const id = req.params.id as string;
+
+    const validation = parseInt(id, 10);
+
+    if ( isNaN(validation) ) {
+        res.status(400).send("Bad Request");
         return;
-    } catch (error) {
-        Logger.error(error);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
     }
+
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const userIdExistsQuery = "SELECT * from user WHERE id = ?";
+        const [userIdExistsQueryResult] = await conn.query<RowDataPacket[]>(userIdExistsQuery , [req.params.id]);
+
+        if (userIdExistsQueryResult.length === 0) {
+            res.status(404).send("Not Found. No user with specified ID");
+            return;
+        }
+
+
+        const authQuery = "SELECT auth_token FROM user WHERE id = ?";
+        const [authQueryResult] = await conn.query<RowDataPacket[]>(authQuery , [req.params.id]);
+
+        console.log("authQueryResult: " , authQueryResult);
+
+        let isAuthenticated = false;
+
+        if (authQueryResult[0].auth_token === ( req.headers['x-authorization'] as string ) ) {
+
+            isAuthenticated = true;
+
+        }
+
+        const dataQueryResult = await viewUserDetails(req.params.id as string) ;
+
+        console.log("dataQueryResult: " , dataQueryResult);
+
+        if (isAuthenticated) {
+
+            res.status(200).json(dataQueryResult);
+
+        } else {
+
+            res.status(200).json({ first_name : dataQueryResult[0].first_name , last_name :  dataQueryResult[0].last_name });
+
+        }
+
+    } catch(err) {
+
+        logger.log(err);
+        res.status(500).send("Internal Server Error");
+
+    }
+
+    finally {
+        conn.release();
+    }
+
+
 }
 
 const update: RequestHandler = async (req, res): Promise<void> => {
@@ -61,4 +193,43 @@ const update: RequestHandler = async (req, res): Promise<void> => {
     }
 }
 
-export {register, login, logout, view, update}
+const getSeries: RequestHandler = async (req, res) => {
+
+    Logger.http("Get user series");
+
+    const id = req.params.id as string;
+    const parsedInt = parseInt(id, 10);
+
+    if (isNaN(parsedInt)) {
+        res.status(400).send("Bad Request");
+        return;
+    }
+
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const userIdExistsQuery = "SELECT id FROM user WHERE id = ?";
+        const [userIdExistsQueryResult] = await conn.query<RowDataPacket[]>(userIdExistsQuery, [req.params.id]);
+
+        if (userIdExistsQueryResult.length === 0) {
+            res.status(404).send("Not Found. No user with specified ID");
+            return;
+        }
+
+        const retrievedSeries = await getuserSeries(id);
+        res.status(200).json(retrievedSeries);
+
+    } catch (error) {
+        Logger.error(error);
+        res.status(500).send("Internal Server Error");
+
+    } finally {
+
+        conn.release();
+
+    }
+
+}
+
+export { register, login, logout, view, update, getSeries }

@@ -1,0 +1,88 @@
+
+import Logger from "../../config/logger";
+import {getPool} from "../../config/db";
+import {ResultSetHeader, RowDataPacket} from "mysql2";
+
+const registerUser = async( firstName: string , lastName: string, userEmail : string , passwordHash : string) : Promise<ResultSetHeader> => {
+
+    Logger.info("registering user");
+    const conn = await getPool().getConnection();
+    const query = "INSERT INTO user (email, first_name , last_name, password ) VALUES (?,?,?,?) ";
+
+    const [result] = await conn.query<ResultSetHeader>(query , [userEmail, firstName , lastName, passwordHash]);
+    console.log("%%%%%: ", result);
+
+
+    conn.release();
+    return result;
+
+}
+
+const loginUser = async( userEmail: string , userPassword: string ) : Promise<RowDataPacket[]> => {
+
+    Logger.info("Logging in user");
+
+    const conn = await getPool().getConnection();
+    const query = "SELECT * FROM user WHERE email = ?";
+    const [queryResult] = await conn.query<RowDataPacket[]>(query , [userEmail]);
+
+    conn.release();
+
+    return queryResult;
+
+}
+
+const updateAuthToken = async(email : string , token: string): Promise<void> => {
+
+    const conn = await getPool().getConnection();
+    const query = "UPDATE user SET auth_token = ? WHERE email = ?";
+    const [result] = await conn.query<ResultSetHeader>(query , [token , email]);
+
+    Logger.info(`Rows affected: ${result.affectedRows}`); // add this
+    conn.release();
+}
+
+const logoutUser  = async(token: string): Promise<number> => {
+
+    const conn = await getPool().getConnection();
+    const query = "UPDATE user SET auth_token = NULL WHERE auth_token = ?";
+    const [result] = await conn.query<ResultSetHeader>(query , [token]);
+
+    conn.release();
+
+    return result.affectedRows;
+}
+
+const viewUserDetails = async(userId: string): Promise<RowDataPacket[]> => {
+
+    const conn = await getPool().getConnection();
+
+    const query =  "SELECT email, first_name, last_name FROM user WHERE id = ?";
+
+    const [result] = await conn.query<RowDataPacket[]>(query , [userId]);
+
+    conn.release();
+
+    return result;
+}
+
+const getuserSeries = async(userId: string): Promise<RowDataPacket[]> => {
+
+    const conn = await getPool().getConnection();
+
+    const query =  "SELECT DISTINCT series FROM blog WHERE creator_id = ? AND series IS NOT NULL ORDER BY series DESC";
+
+    const [result] = await conn.query<RowDataPacket[]>(query , [userId]);
+
+    console.log(result)
+
+    let toReturn = [];
+
+   for (const row of result) {
+     toReturn.push(row.series);
+   };
+
+    return toReturn;
+}
+
+export {registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries };

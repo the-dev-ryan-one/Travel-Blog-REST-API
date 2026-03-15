@@ -2,7 +2,7 @@ import {Express} from "express";
 import {rootUrl} from "./base.routes";
 import * as user from '../controllers/user.controller';
 import * as userImages from '../controllers/user.image.controller';
-import {getSeries} from "../controllers/blog.controller";
+import {getSeries} from "../controllers/user.controller";
 
 module.exports = (app: Express) => {
     app.route(rootUrl+'/users/register')
