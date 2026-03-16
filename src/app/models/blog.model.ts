@@ -121,7 +121,7 @@ const getSpecificReaction = async (blogId: string, userId: string): Promise<any[
 
     try {
 
-        const query = "SELECT reaction FROM blog_reaction WHERE blog_id = ? AND user_id = ?";
+        const query = "SELECT reaction FROM blog_reactions WHERE blog_id = ? AND user_id = ?";
         const [queryResult] = await conn.query<RowDataPacket[]>(query, [blogId, userId]);
 
         if (queryResult.length === 0) {
