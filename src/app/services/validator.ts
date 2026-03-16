@@ -20,4 +20,19 @@ const validate = async (schema: object, data: any) => {
     }
 }
 
-export {validate}
+const intValidator = (inputInt: string) => {
+
+    inputInt = inputInt as string;
+
+    const parsedInt = parseInt(inputInt, 10);
+
+    if (isNaN(parsedInt)) {
+        return false;
+    } else {
+        return true;
+    }
+
+}
+
+
+export {validate, intValidator}

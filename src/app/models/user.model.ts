@@ -85,4 +85,29 @@ const getuserSeries = async(userId: string): Promise<RowDataPacket[]> => {
     return toReturn;
 }
 
-export {registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries };
+const getUserIdFromToken = async(tokenToFind: string): Promise<number|null> => {
+
+    Logger.info("Getting User Id from token");
+
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "SELECT id FROM user WHERE auth_token = ?";
+
+        const [queryResult] = await conn.query<RowDataPacket[]>(query , [tokenToFind] );
+
+        if (queryResult.length > 0) {
+            return queryResult.pop().id;
+        } else {
+            return null;
+        }
+
+    } finally {
+        conn.release();
+    }
+
+};
+
+
+export {registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken };

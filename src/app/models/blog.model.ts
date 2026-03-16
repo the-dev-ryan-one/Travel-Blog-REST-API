@@ -34,7 +34,6 @@ const getBlogComments = async(blogId: string) : Promise<any[]> => {
 
 }
 
-
 const getCategories = async() : Promise<any[]> => {
 
     Logger.info("Getting all blog comments");
@@ -100,7 +99,7 @@ const getReactions = async(blogId : string) : Promise<any[]> => {
 
 const checkBlogIdExistsHelper = async(blogId : string) : Promise<boolean> => {
 
-    Logger.info("chekcing blog exists");
+    Logger.info("checking blog exists");
     const conn = await getPool().getConnection();
 
     const userIdExistsQuery = "SELECT * FROM blog WHERE id = ?";
@@ -115,6 +114,46 @@ const checkBlogIdExistsHelper = async(blogId : string) : Promise<boolean> => {
     }
 }
 
+const getSpecificReaction = async (blogId: string, userId: string): Promise<any[]> => {
 
-export {getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments}
+    Logger.info("Getting specific blog reaction");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "SELECT reaction FROM blog_reaction WHERE blog_id = ? AND user_id = ?";
+        const [queryResult] = await conn.query<RowDataPacket[]>(query, [blogId, userId]);
+
+        if (queryResult.length === 0) {
+            return null;
+        } else {
+            return queryResult;
+        }
+
+    } finally {
+        conn.release();
+    }
+
+}
+
+const deleteReaction = async(blogId : string , userId: number) : Promise<number> => {
+
+    Logger.info("deleting blog reaction");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "DELETE FROM blog_reactions WHERE blog_id = ? AND user_id = ?";
+        const [queryResult] = await conn.query<ResultSetHeader>(query, [blogId, userId]);
+
+        return queryResult.affectedRows;
+
+    } finally {
+        conn.release();
+    }
+
+}
+
+
+export {getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction }
 

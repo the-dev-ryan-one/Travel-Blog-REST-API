@@ -1,8 +1,10 @@
 import Logger from "../../config/logger";
 import {RequestHandler} from "express";
-import {checkBlogIdExistsHelper, getBlogComments, getReactions} from "../models/blog.model";
+import {getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments , getSpecificReaction, deleteReaction} from "../models/blog.model";
 import {getPool} from "../../config/db";
 import {RowDataPacket} from "mysql2";
+import {intValidator} from "../services/validator";
+import {getUserIdFromToken} from "../models/user.model";
 
 export const getAllBlogReactions: RequestHandler = async (req, res) => {
 
@@ -51,10 +53,36 @@ export const reactToBlog: RequestHandler = async (req, res) => {
 }
 
 export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+    Logger.http("Deleting Blog Reaction");
+
+    if (!intValidator(req.params.id as string) ) {
+        res.status(400).send("Bad Request");
         return;
+    }
+
+    try {
+
+        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
+
+        if (userId === null) {
+            res.status(401).send("Unauthorized");
+            return;
+        }
+
+        if (!(await checkBlogIdExistsHelper(req.params.id as string)) ) {
+            res.status(404).send("Not found .No blog with id");
+            return;
+        }
+        
+        if (await getSpecificReaction(req.params.id as string, String(userId) ) === null) {
+            res.status(403).send("Forbidden. Can not remove a reaction when one doesn't exist.");
+            return;
+        }
+
+        await deleteReaction(req.params.id as string, userId);
+        res.status(200).send("OK");
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
