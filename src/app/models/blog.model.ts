@@ -3,24 +3,60 @@ import Logger from "../../config/logger";
 import {getPool} from "../../config/db";
 import {ResultSetHeader, RowDataPacket} from "mysql2";
 
+const getBlogComments = async(blogId: string) : Promise<any[]> => {
 
+    Logger.info("getting blog comments");
+    const conn = await getPool().getConnection();
+
+    const query = `
+    SELECT blog_comments.*, user.first_name, user.last_name
+    FROM blog_comments
+    JOIN user ON blog_comments.user_id = user.id
+    WHERE blog_comments.blog_id = ?
+    ORDER BY blog_comments.timestamp DESC
+    `;
+
+    const [ queryResult ] = await conn.query<RowDataPacket[]>( query , [blogId] );
+
+    conn.release();
+
+    return queryResult.map((element) => ({
+
+        commentId: element.id,
+        commenterId: element.user_id,
+        commenterFirstName: element.first_name,
+        commenterLastName: element.last_name,
+        comment: element.comment,
+        timestamp: element.timestamp,
+        parentId: element.parent_id
+
+    }));
+
+}
 
 
 const getCategories = async() : Promise<any[]> => {
 
-    Logger.info("");
+    Logger.info("Getting all blog comments");
     const conn = await getPool().getConnection();
-    const query = "select * from category";
 
-    const [ rows ] = await conn.query<RowDataPacket[]>( query );
-    conn.release();
+    try {
 
-    return rows.map((row) => ({
+        const query = "select * from category";
 
-        categoryId : row.id,
-        name : row.name
+        const [rows] = await conn.query<RowDataPacket[]>(query);
+        conn.release();
 
-    }));
+        return rows.map((row) => ({
+
+            categoryId: row.id,
+            name: row.name
+
+        }));
+
+    } finally {
+        conn.release();
+    }
 
 }
 
@@ -62,13 +98,13 @@ const getReactions = async(blogId : string) : Promise<any[]> => {
 
 }
 
-const checkBlogIdExistsHelper = async(userId : string) : Promise<boolean> => {
+const checkBlogIdExistsHelper = async(blogId : string) : Promise<boolean> => {
 
     Logger.info("chekcing blog exists");
     const conn = await getPool().getConnection();
 
     const userIdExistsQuery = "SELECT * FROM blog WHERE id = ?";
-    const [userIdExistsQueryResult] = await conn.query<RowDataPacket[]>(userIdExistsQuery, [userId]);
+    const [userIdExistsQueryResult] = await conn.query<RowDataPacket[]>(userIdExistsQuery, [blogId]);
 
     conn.release();
 
@@ -80,5 +116,5 @@ const checkBlogIdExistsHelper = async(userId : string) : Promise<boolean> => {
 }
 
 
-export {getCategories , getCities , getReactions, checkBlogIdExistsHelper}
+export {getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments}
 

@@ -1,6 +1,6 @@
 import Logger from "../../config/logger";
 import {RequestHandler} from "express";
-import {checkBlogIdExistsHelper, getReactions} from "../models/blog.model";
+import {checkBlogIdExistsHelper, getBlogComments, getReactions} from "../models/blog.model";
 import {getPool} from "../../config/db";
 import {RowDataPacket} from "mysql2";
 
@@ -63,22 +63,44 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
 }
 
 export const getAllBlogComments: RequestHandler = async (req, res) => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+    const blogId = req.params.id as string;
+    const validation = parseInt(blogId, 10);
+
+    if (isNaN(validation)) {
+        res.status(400).send("Bad Request");
         return;
+    }
+
+    try {
+
+        const validateBlogId = await checkBlogIdExistsHelper(blogId);
+
+        if (validateBlogId != true) {
+            res.status(404).send("Not Found. No blog found with id");
+            return;
+        }
+
+        const commentsList = await getBlogComments(blogId);
+        res.status(200).json(commentsList);
+
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
         res.status(500).send();
+
     }
+
 }
 
 export const addCommentToBlog: RequestHandler = async (req, res) => {
+
     try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
-        return;
+
+
+
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
