@@ -1,7 +1,7 @@
 import {RequestHandler} from "express";
 import Logger from '../../config/logger';
 import * as userModels from '../models/user.model';
-import {validate} from '../services/validator';
+import {validate, intValidator} from '../services/validator';
 import * as schemas from '../resources/schemas.json';
 import {getPool} from "../../config/db";
 import {RowDataPacket} from "mysql2";
@@ -9,7 +9,8 @@ import * as passwordServices from "../services/passwords";
 
 import crypto from 'crypto';
 import logger from "../../config/logger";
-import {getuserSeries, viewUserDetails} from "../models/user.model";
+import {getUserIdFromToken, getuserSeries, viewUserDetails, fetchHashedUserPassword, checkIfEmailAlreadyExists} from "../models/user.model";
+import {compare} from "../services/passwords";
 
 
 
@@ -116,10 +117,8 @@ const logout: RequestHandler = async (req, res): Promise<void> => {
 const view: RequestHandler = async (req, res): Promise<void> => {
 
     Logger.http("view user records");
-    console.log("*******************" , req)
 
     const id = req.params.id as string;
-
     const validation = parseInt(id, 10);
 
     if ( isNaN(validation) ) {
@@ -182,10 +181,85 @@ const view: RequestHandler = async (req, res): Promise<void> => {
 }
 
 const update: RequestHandler = async (req, res): Promise<void> => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+    const inputUserId = req.params.id as string;
+    if ( await validate( schemas.user_edit , req.body ) !== true)  {
+        res.status(400).send("Bad Request");
         return;
+    }
+
+    try {
+
+        if ((await viewUserDetails(inputUserId)).length === 0) {
+            res.status(404).send("Not Found");
+            return;
+        }
+
+        const token = req.headers['x-authorization'] as string;
+        const authorisationCheck = await getUserIdFromToken(token);
+
+        if (authorisationCheck === null) {
+            res.status(401).send("Unauthorized");
+            return;
+        }
+
+        if (String(authorisationCheck) != inputUserId) {
+            res.status(403).send("Can not edit another user's information");
+            return;
+        }
+
+        if (req.body['password']) {
+
+
+            if (req.body['password'] === req.body['currentPassword']) {
+                res.status(403).send("Identical current and new passwords");
+                return;
+            }
+
+            const passwordHashFromDb = await fetchHashedUserPassword(inputUserId);
+            const inputPassword = req.body['currentPassword'];
+
+            if (!(await compare(inputPassword, passwordHashFromDb))) {
+                res.status(401).send("Unauthorized");
+                return;
+            }
+
+        }
+
+        if (req.body['email']) {
+
+            const inputEmail = req.body['email'] as string;
+            if (await checkIfEmailAlreadyExists(inputEmail)) {
+                res.status(403).send("Email is already in use");
+                return;
+            }
+
+        }
+
+        const dbColNamesMapping = {
+            firstName: 'first_name',
+            lastName: 'last_name',
+            email: 'email',
+            password: 'password'
+        }
+
+        const sqlClauses = [];
+        const sqlValues = [];
+
+        let key;
+        for ( key of Object.keys(req.body) ) {
+            sqlClauses.push("${dbColNamesMapping[key} = ?");
+            sqlValues.push(req.body[key]);
+        }
+
+
+        console.log("%$$$$$$$%%%%$$%%");
+        console.log(sqlClauses , sqlValues);
+        console.log(Object.keys(req.body));
+
+        // await updateUserDetails(req.body);
+        // res.status(200).send("OK");
+        
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";

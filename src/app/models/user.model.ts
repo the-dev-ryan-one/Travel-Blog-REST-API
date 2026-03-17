@@ -109,5 +109,71 @@ const getUserIdFromToken = async(tokenToFind: string): Promise<number|null> => {
 
 };
 
+const fetchHashedUserPassword = async(userId: string): Promise<any> => {
 
-export {registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken };
+    Logger.info("fetching user password");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "SELECT password FROM user WHERE id = ?";
+
+        const [queryResult] = await conn.query<RowDataPacket[]>(query , [userId] );
+
+        return queryResult.pop().password;
+
+    } finally {
+        conn.release();
+    }
+
+};
+
+const checkIfEmailAlreadyExists = async (inputEmail: string): Promise<any> => {
+
+    Logger.info("email check");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "SELECT * FROM user WHERE email = ?";
+        const [queryResult] = await conn.query<RowDataPacket[]>(query, [inputEmail]);
+
+        if (queryResult.length === 0) {
+            return false;
+        } else {
+            return true;
+        }
+
+    } finally {
+        conn.release();
+    }
+
+};
+
+// const updateUserDetails = async(inputUserId: string): Promise<any> => {
+//
+//     Logger.info("Updating User Details");
+//
+//     const conn = await getPool().getConnection();
+//
+//     try {
+//
+//         const query = "SELECT id FROM user WHERE auth_token = ?";
+//
+//         const [queryResult] = await conn.query<RowDataPacket[]>(query , [tokenToFind] );
+//
+//         if (queryResult.length > 0) {
+//             return queryResult.pop().id;
+//         } else {
+//             return null;
+//         }
+//
+//     } finally {
+//         conn.release();
+//     }
+//
+// };
+
+
+
+export {registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken, fetchHashedUserPassword, checkIfEmailAlreadyExists };
