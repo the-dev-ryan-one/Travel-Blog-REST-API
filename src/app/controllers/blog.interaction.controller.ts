@@ -41,10 +41,32 @@ export const getAllBlogReactions: RequestHandler = async (req, res) => {
 }
 
 export const reactToBlog: RequestHandler = async (req, res) => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+    const inputBlogId = req.params.id as string
+    const authToken = req.headers['x-authorization'] as string
+
+    Logger.http("Reacting to blog");
+
+    if (!intValidator(inputBlogId) ) {
+        res.status(400).send("Bad Request");
         return;
+    }
+
+    try {
+
+        const userId = await getUserIdFromToken(authToken);
+        if (userId === null) {
+            res.status(401).send("Unauthorized");
+            return;
+        }
+
+        if (!await checkBlogIdExistsHelper(inputBlogId)) {
+            res.status(404).send("Not found. No blog with id");
+            return;
+        }
+        
+        const reactionAlreadyExists = await getSpecificReaction(inputBlogId, userId);
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";

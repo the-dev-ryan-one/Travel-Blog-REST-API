@@ -154,6 +154,23 @@ const deleteReaction = async(blogId : string , userId: number) : Promise<number>
 
 }
 
+const reactToBlog = async(blogId : string , userId: number , reaction: string) : Promise<number> => {
+
+    Logger.info("reacting to blog");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "INSERT ";
+        const [queryResult] = await conn.query<ResultSetHeader>(query, [blogId, userId]);
+
+        return queryResult.affectedRows;
+
+    } finally {
+        conn.release();
+    }
+}
+
 
 export {getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction }
 
