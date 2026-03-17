@@ -154,23 +154,41 @@ const deleteReaction = async(blogId : string , userId: number) : Promise<number>
 
 }
 
-const reactToBlog = async(blogId : string , userId: number , reaction: string) : Promise<number> => {
+const getUserIdOfBlogCreator= async(blogId : string): Promise<any> => {
 
-    Logger.info("reacting to blog");
+    Logger.info("getting ID of blog creator");
     const conn = await getPool().getConnection();
 
     try {
 
-        const query = "INSERT ";
-        const [queryResult] = await conn.query<ResultSetHeader>(query, [blogId, userId]);
+        const query = "SELECT creator_id FROM blog WHERE id = ? ";
+        const [queryResult] = await conn.query<RowDataPacket[]>(query, [blogId]);
 
-        return queryResult.affectedRows;
+        return queryResult.pop().creator_id;
 
     } finally {
         conn.release();
     }
 }
 
+const reactToBlogExecute = async (blogId: string, userId: number, reaction: string): Promise<any> => {
 
-export {getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction }
+    Logger.info("reacting to blog");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "INSERT INTO blog_reactions (blog_id, user_id, reaction) VALUES (?, ?, ?)";
+        const [queryResult] = await conn.query<ResultSetHeader>(query, [blogId , userId, reaction]);
+
+        return queryResult.affectedRows;
+
+    } finally {
+        conn.release();
+    }
+
+}
+
+
+export {reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 

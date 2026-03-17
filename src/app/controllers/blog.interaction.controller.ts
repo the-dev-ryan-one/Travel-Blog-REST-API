@@ -1,6 +1,6 @@
 import Logger from "../../config/logger";
 import {RequestHandler} from "express";
-import {getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments , getSpecificReaction, deleteReaction} from "../models/blog.model";
+import {reactToBlogExecute, getUserIdOfBlogCreator, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments , getSpecificReaction, deleteReaction} from "../models/blog.model";
 import {getPool} from "../../config/db";
 import {RowDataPacket} from "mysql2";
 import {intValidator} from "../services/validator";
@@ -44,10 +44,17 @@ export const reactToBlog: RequestHandler = async (req, res) => {
 
     const inputBlogId = req.params.id as string
     const authToken = req.headers['x-authorization'] as string
+    const reaction = req.body['reaction'];
+    const validReactions = ['REACTION_1', 'REACTION_2', 'REACTION_3', 'REACTION_4', 'REACTION_5'];
 
     Logger.http("Reacting to blog");
 
     if (!intValidator(inputBlogId) ) {
+        res.status(400).send("Bad Request");
+        return;
+    }
+
+    if (!validReactions.includes(reaction)) {
         res.status(400).send("Bad Request");
         return;
     }
@@ -64,8 +71,16 @@ export const reactToBlog: RequestHandler = async (req, res) => {
             res.status(404).send("Not found. No blog with id");
             return;
         }
-        
-        const reactionAlreadyExists = await getSpecificReaction(inputBlogId, userId);
+
+        const blogCreatorId = await getUserIdOfBlogCreator(inputBlogId);
+
+        if (blogCreatorId === userId) {
+            res.status(403).send("Forbidden. Can not react to a blog you created.");
+            return;
+        }
+
+        await reactToBlogExecute(inputBlogId , userId, reaction);
+        res.status(200).send("OK")
 
     } catch (error) {
         Logger.error(error);
