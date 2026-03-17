@@ -150,30 +150,24 @@ const checkIfEmailAlreadyExists = async (inputEmail: string): Promise<any> => {
 
 };
 
-// const updateUserDetails = async(inputUserId: string): Promise<any> => {
-//
-//     Logger.info("Updating User Details");
-//
-//     const conn = await getPool().getConnection();
-//
-//     try {
-//
-//         const query = "SELECT id FROM user WHERE auth_token = ?";
-//
-//         const [queryResult] = await conn.query<RowDataPacket[]>(query , [tokenToFind] );
-//
-//         if (queryResult.length > 0) {
-//             return queryResult.pop().id;
-//         } else {
-//             return null;
-//         }
-//
-//     } finally {
-//         conn.release();
-//     }
-//
-// };
+const updateUserDetails = async(sqlClauses: string[], sqlValues: string[], inputUserId: string): Promise<any> => {
+
+    Logger.info("Updating User Details");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = `UPDATE user SET ${sqlClauses.join(', ')} WHERE id = ?`;
+        const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues.concat(inputUserId) );
+
+        return queryResult.affectedRows;
+
+    } finally {
+        conn.release();
+    }
+
+};
 
 
 
-export {registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken, fetchHashedUserPassword, checkIfEmailAlreadyExists };
+export {registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken, fetchHashedUserPassword, checkIfEmailAlreadyExists, updateUserDetails };

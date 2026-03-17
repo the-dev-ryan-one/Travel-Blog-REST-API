@@ -9,7 +9,7 @@ import * as passwordServices from "../services/passwords";
 
 import crypto from 'crypto';
 import logger from "../../config/logger";
-import {getUserIdFromToken, getuserSeries, viewUserDetails, fetchHashedUserPassword, checkIfEmailAlreadyExists} from "../models/user.model";
+import {getUserIdFromToken, getuserSeries, viewUserDetails, fetchHashedUserPassword, checkIfEmailAlreadyExists, updateUserDetails} from "../models/user.model";
 import {compare} from "../services/passwords";
 
 
@@ -236,7 +236,7 @@ const update: RequestHandler = async (req, res): Promise<void> => {
 
         }
 
-        const dbColNamesMapping = {
+        const dbColNamesMapping: {[key: string]: string} = {
             firstName: 'first_name',
             lastName: 'last_name',
             email: 'email',
@@ -248,17 +248,14 @@ const update: RequestHandler = async (req, res): Promise<void> => {
 
         let key;
         for ( key of Object.keys(req.body) ) {
-            sqlClauses.push("${dbColNamesMapping[key} = ?");
-            sqlValues.push(req.body[key]);
+            if (key !== "currentPassword" ) {
+                sqlClauses.push(`${dbColNamesMapping[key]} = ?`);
+                sqlValues.push(req.body[key]);
+            }
         }
 
-
-        console.log("%$$$$$$$%%%%$$%%");
-        console.log(sqlClauses , sqlValues);
-        console.log(Object.keys(req.body));
-
-        // await updateUserDetails(req.body);
-        // res.status(200).send("OK");
+        await updateUserDetails(sqlClauses, sqlValues, inputUserId);
+        res.status(200).send("OK");
         
     } catch (error) {
         Logger.error(error);
