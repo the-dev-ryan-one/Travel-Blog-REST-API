@@ -245,6 +245,23 @@ const addBlogExecute  = async (requestBodyBlogObject: any , userId: string): Pro
 
 }
 
+const deleteBlogExecute = async (inputBlogId: string): Promise<number> => {
 
-export {addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+    Logger.info("deleting blog");
+    const conn = await getPool().getConnection();
+
+    try {
+        const query = "DELETE FROM blog WHERE id = ?";
+        const [queryResult] = await conn.query<ResultSetHeader>(query, [inputBlogId]);
+
+        return queryResult.affectedRows;
+
+    } finally {
+        conn.release();
+    }
+
+}
+
+
+export {deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 

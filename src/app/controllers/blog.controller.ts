@@ -93,6 +93,11 @@ export const deleteBlog: RequestHandler = async (req, res) => {
             return;
         }
 
+        if (!checkBlogIdExistsHelper(inputBlogId)) {
+            res.status(404).send("Not Found. No blog found with id");
+            return;
+        }
+
         const blogComments: any[] = await getBlogComments(inputBlogId);
         const numberOfBlogComments = blogComments.length;
 
@@ -108,12 +113,8 @@ export const deleteBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        if (!checkBlogIdExistsHelper(inputBlogId)) {
-            res.status(404).send("Not Found. No blog found with id");
-            return;
-        }
         
-        await deleteBlogExecuter(inputBlogId);
+        await blogModels.deleteBlogExecute(inputBlogId);
         res.status(200).send("OK");
 
     } catch (error) {
