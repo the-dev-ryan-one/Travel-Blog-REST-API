@@ -171,17 +171,22 @@ const getUserIdOfBlogCreator= async(blogId : string): Promise<any> => {
     }
 }
 
-const reactToBlogExecute = async (blogId: string, userId: number, reaction: string): Promise<any> => {
+const reactToBlogExecute = async (blogId: string, userId: number, reaction: string , updateFlag: boolean): Promise<any> => {
 
     Logger.info("reacting to blog");
     const conn = await getPool().getConnection();
 
     try {
 
-        const query = "INSERT INTO blog_reactions (blog_id, user_id, reaction) VALUES (?, ?, ?)";
-        const [queryResult] = await conn.query<ResultSetHeader>(query, [blogId , userId, reaction]);
-
-        return queryResult.affectedRows;
+        if (updateFlag) {
+            const query = "UPDATE blog_reactions SET reaction = ? WHERE blog_id = ? AND user_id = ?";
+            const [queryResult] = await conn.query<ResultSetHeader>(query, [reaction, blogId, userId]);
+            return queryResult.affectedRows;
+        } else {
+            const query = "INSERT INTO blog_reactions (blog_id, user_id, reaction) VALUES (?, ?, ?)";
+            const [queryResult] = await conn.query<ResultSetHeader>(query, [reaction, blogId, userId]);
+            return queryResult.affectedRows;
+        }
 
     } finally {
         conn.release();

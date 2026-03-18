@@ -79,8 +79,15 @@ export const reactToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        await reactToBlogExecute(inputBlogId , userId, reaction);
-        res.status(200).send("OK")
+        const reactionAlreadyExists = await getSpecificReaction(inputBlogId, String(userId) );
+
+        if (reactionAlreadyExists !== null) {
+            await reactToBlogExecute(inputBlogId , userId, reaction , true);
+            res.status(200).send("OK")
+        } else {
+            await reactToBlogExecute(inputBlogId , userId, reaction, false);
+            res.status(200).send("OK")
+        }
 
     } catch (error) {
         Logger.error(error);
