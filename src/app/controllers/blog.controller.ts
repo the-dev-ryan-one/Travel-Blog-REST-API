@@ -1,9 +1,10 @@
 import {RequestHandler} from "express";
 import Logger from "../../config/logger";
 import * as blogModels from "../models/blog.model"
-import {validate} from "../services/validator";
+import {intValidator, validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
 import {getUserIdFromToken} from "../models/user.model";
+import {checkBlogIdExistsHelper, getBlogComments, getUserIdOfBlogCreator} from "../models/blog.model";
 
 export const getAllBlogs: RequestHandler = async (req, res) => {
     try {
@@ -76,10 +77,45 @@ export const updateBlog: RequestHandler = async (req, res) => {
 }
 
 export const deleteBlog: RequestHandler = async (req, res) => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+    const inputBlogId = req.params.id as string;
+
+    if (!intValidator(inputBlogId) ) {
+        res.status(400).send("Bad Request");
         return;
+    }
+
+    try {
+
+        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
+        if (userId === null) {
+            res.status(401).send("Unauthorized");
+            return;
+        }
+
+        const blogComments: any[] = await getBlogComments(inputBlogId);
+        const numberOfBlogComments = blogComments.length;
+
+        if (numberOfBlogComments > 0) {
+            res.status(403).send("Forbidden. Can not delete a blog with one or more comments");
+            return;
+        }
+
+        const blogCreator = await getUserIdOfBlogCreator(inputBlogId);
+
+        if (blogCreator !== userId) {
+            res.status(403).send("Forbidden. Only the creator of a blog may delete it");
+            return;
+        }
+
+        if (!checkBlogIdExistsHelper(inputBlogId)) {
+            res.status(404).send("Not Found. No blog found with id");
+            return;
+        }
+        
+        await deleteBlogExecuter(inputBlogId);
+        res.status(200).send("OK");
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";

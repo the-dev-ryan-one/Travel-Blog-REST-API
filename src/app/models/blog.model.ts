@@ -16,7 +16,7 @@ const getBlogComments = async(blogId: string) : Promise<any[]> => {
     ORDER BY blog_comments.timestamp DESC
     `;
 
-    const [ queryResult ] = await conn.query<RowDataPacket[]>( query , [blogId] );
+    const [queryResult] = await conn.query<RowDataPacket[]>( query , [blogId] );
 
     conn.release();
 
