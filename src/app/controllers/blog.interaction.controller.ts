@@ -3,8 +3,9 @@ import {RequestHandler} from "express";
 import {reactToBlogExecute, getUserIdOfBlogCreator, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments , getSpecificReaction, deleteReaction} from "../models/blog.model";
 import {getPool} from "../../config/db";
 import {RowDataPacket} from "mysql2";
-import {intValidator} from "../services/validator";
+import {intValidator, validate} from "../services/validator";
 import {getUserIdFromToken} from "../models/user.model";
+import * as schemas from "../resources/schemas.json";
 
 export const getAllBlogReactions: RequestHandler = async (req, res) => {
 
@@ -168,7 +169,29 @@ export const getAllBlogComments: RequestHandler = async (req, res) => {
 
 export const addCommentToBlog: RequestHandler = async (req, res) => {
 
+    const validated = await validate(schemas.blog_comment_post, req.body);
+    if (validated !== true) {
+        res.status(400).send("Bad request");
+        return;
+    }
+
     try {
+
+        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
+        if (userId === null) {
+            res.status(401).send("Unauthorized");
+            return;
+        }
+
+        const blogId = req.body['parentId'];
+        const IdExists = await checkBlogIdExistsHelper(blogId);
+        if (IdExists != true) {
+            res.status(404).send("Not Found. No blog with specified ID");
+            return;
+        }
+
+
+
 
 
 

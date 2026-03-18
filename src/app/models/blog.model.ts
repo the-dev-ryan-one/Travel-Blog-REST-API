@@ -262,6 +262,11 @@ const deleteBlogExecute = async (inputBlogId: string): Promise<number> => {
 
 }
 
+const commentParentIdIsNull = async (inputBlogId: string , commentId: string): Promise<boolean> => {
+
+}
+
+
 
 export {deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 
