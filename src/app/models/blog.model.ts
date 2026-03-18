@@ -194,6 +194,53 @@ const reactToBlogExecute = async (blogId: string, userId: number, reaction: stri
 
 }
 
+const doesSeriesAlreadyExists = async (seriesStringToCheck: string , currentUserId: string): Promise<boolean> => {
 
-export {reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+    Logger.info("checking if series exists already");
+    const conn = await getPool().getConnection();
+
+    try {
+            const query = "SELECT * from blog WHERE series = ? AND creator_id != ?";
+            const [queryResult] = await conn.query<RowDataPacket[]>(query, [seriesStringToCheck, currentUserId]);
+
+            if (queryResult.length === 0) {
+                return false;
+            } else {
+                return true;
+            }
+
+    } finally {
+        conn.release();
+    }
+
+}
+
+const addBlogExecute()  = async (requestBodyBlogObject: any , userId: string): Promise<any> => {
+
+    Logger.info("adding blog post");
+    const conn = await getPool().getConnection();
+
+    const title = String(requestBodyBlogObject['title']);
+    const description = String(requestBodyBlogObject['description']);
+    const series = String(requestBodyBlogObject['series']) || null;
+    const cityId = Number(requestBodyBlogObject['cityId']);
+    const categoryIds = requestBodyBlogObject['categoryIds'] as number[];
+
+    try {
+        const query = "INSERT INTO blog (title, description, series, city_id, creator_id) VALUES (?, ?, ?, ?, ?)";
+        const [queryResult] = await conn.query<ResultSetHeader>(query, [title, description, series, cityId, userId]);
+
+        const query2 = "INSERT INTO `blog_categories (id, blog_id, catergory_id) VALUES (?, ?, ?)";
+        const [query2Result] = await conn.query<ResultSetHeader>(query, [title, description, series, cityId, userId]);
+
+
+
+    } finally {
+        conn.release();
+    }
+
+}
+
+
+export {doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 
