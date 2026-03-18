@@ -53,7 +53,8 @@ export const addBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        await
+        const blogId = await blogModels.addBlogExecute(req.body, String(userId) );
+        res.status(201).json({blogId});
 
     } catch (error) {
         Logger.error(error);

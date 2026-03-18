@@ -215,7 +215,7 @@ const doesSeriesAlreadyExists = async (seriesStringToCheck: string , currentUser
 
 }
 
-const addBlogExecute()  = async (requestBodyBlogObject: any , userId: string): Promise<any> => {
+const addBlogExecute  = async (requestBodyBlogObject: any , userId: string): Promise<number> => {
 
     Logger.info("adding blog post");
     const conn = await getPool().getConnection();
@@ -227,13 +227,17 @@ const addBlogExecute()  = async (requestBodyBlogObject: any , userId: string): P
     const categoryIds = requestBodyBlogObject['categoryIds'] as number[];
 
     try {
-        const query = "INSERT INTO blog (title, description, series, city_id, creator_id) VALUES (?, ?, ?, ?, ?)";
+        const query = "INSERT INTO blog (title, description, series, city_id, creator_id , creation_date) VALUES (?, ?, ?, ?, ?, NOW())";
         const [queryResult] = await conn.query<ResultSetHeader>(query, [title, description, series, cityId, userId]);
+        const blogId = queryResult.insertId;
 
-        const query2 = "INSERT INTO `blog_categories (id, blog_id, catergory_id) VALUES (?, ?, ?)";
-        const [query2Result] = await conn.query<ResultSetHeader>(query, [title, description, series, cityId, userId]);
+        let categoryId;
+        for (categoryId of categoryIds) {
+            const query2 = "INSERT INTO blog_categories (blog_id, category_id) VALUES (?, ?)";
+            const [query2Result] = await conn.query<ResultSetHeader>(query2, [blogId, categoryId]);
+        }
 
-
+        return blogId as number;
 
     } finally {
         conn.release();
@@ -242,5 +246,5 @@ const addBlogExecute()  = async (requestBodyBlogObject: any , userId: string): P
 }
 
 
-export {doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+export {addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 
