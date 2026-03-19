@@ -271,7 +271,7 @@ const commentParentIdIsNull = async (inputBlogId: number): Promise<boolean> => {
         const query = "SELECT parent_id FROM blog_comments WHERE id = ?";
         const [queryResult] = await conn.query<RowDataPacket[]>(query, [inputBlogId]);
 
-        if (!queryResult[0] || queryResult[0].parent_id === null) {
+        if (!queryResult[0].parent_id === null) {
             return true;
         } else {
             return false;
@@ -301,7 +301,56 @@ const addCommentToBlogExecute  = async (inputBlogId: string , comment: string, p
 
 }
 
+const getBlogExecute  = async (blogToGet: string): Promise<any> => {
+
+    Logger.info("adding comment to blog");
+    const conn = await getPool().getConnection();
+
+    const queriesList = ["SELECT * FROM blog WHERE id = ?",
+        "SELECT first_name, last_name FROM user WHERE id = ?",
+        "SELECT COUNT(*) AS numReactions FROM blog_reactions WHERE blog_id = ?",
+        "SELECT COUNT(DISTINCT user_id) AS numberOfUniqueCommenters FROM blog_comments WHERE blog_id = ?",
+        "SELECT category_id FROM blog_categories WHERE blog_id = ?"];
+
+    try {
+
+        let query;
+        let queryResultList = [];
+        for (query of queriesList) {
+            let [queryResult] = await conn.query<RowDataPacket[]>(query, [blogToGet]);
+            queryResultList.push(queryResult);
+        }
+
+        const blogResults = queryResultList[0][0];
+        const userResults = queryResultList[1][0];
+        const reactionsResults = queryResultList[2][0];
+        const commentersResults = queryResultList[3][0];
+        const categoriesResults = queryResultList[4];
+
+        const toReturn = {
+            blogId: blogResults.id,
+            title: blogResults.title,
+            description: blogResults.description,
+            series: blogResults.series,
+            cityId: blogResults.city_id,
+            creatorId: blogResults.creator_id,
+            creationDate: blogResults.creation_date,
+            creatorFirstName: userResults.first_name,
+            creatorLastName: userResults.last_name,
+            numReactions: reactionsResults.numReactions,
+            numberOfUniqueCommenters: commentersResults.numberOfUniqueCommenters,
+            categoryIds: categoriesResults.map((row: any) => row.category_id)
+        };
+
+        return toReturn;
+
+    } finally {
+        conn.release();
+    }
+
+}
 
 
-export {addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+
+export {getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 

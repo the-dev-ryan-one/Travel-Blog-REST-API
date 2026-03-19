@@ -19,10 +19,26 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
 }
 
 export const getBlog: RequestHandler = async (req, res) => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+    const blogToGet = req.params.id as string;
+    const validation = parseInt(blogToGet);
+
+    if (isNaN(validation)) {
+        res.status(400).send("Bad Request");
         return;
+    }
+
+    try {
+
+        const validateBlogId = await checkBlogIdExistsHelper(blogToGet);
+        if (validateBlogId !== true) {
+            res.status(404).send("Not Found. No blog found with id");
+            return;
+        }
+
+        const retrievedBlog = await blogModels.getBlogExecute(blogToGet);
+        res.status(200).json(retrievedBlog);
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
