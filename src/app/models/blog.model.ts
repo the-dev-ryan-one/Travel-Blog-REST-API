@@ -262,11 +262,46 @@ const deleteBlogExecute = async (inputBlogId: string): Promise<number> => {
 
 }
 
-const commentParentIdIsNull = async (inputBlogId: string , commentId: string): Promise<boolean> => {
+const commentParentIdIsNull = async (inputBlogId: number): Promise<boolean> => {
+
+    Logger.info("checking parent id of comment");
+    const conn = await getPool().getConnection();
+
+    try {
+        const query = "SELECT parent_id FROM blog_comments WHERE id = ?";
+        const [queryResult] = await conn.query<RowDataPacket[]>(query, [inputBlogId]);
+
+        if (!queryResult[0] || queryResult[0].parent_id === null) {
+            return true;
+        } else {
+            return false;
+        }
+
+    } finally {
+        conn.release();
+    }
+
+}
+
+const addCommentToBlogExecute  = async (inputBlogId: string , comment: string, parentId: number, commenterUserId: string): Promise<any> => {
+
+    Logger.info("adding comment to blog");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "INSERT INTO blog_comments (parent_id, blog_id, user_id, comment) VALUES (?, ?, ?, ?)";
+        const [queryResult] = await conn.query<ResultSetHeader>(query, [parentId, inputBlogId, commenterUserId, comment]);
+
+        return queryResult.affectedRows;
+
+    } finally {
+        conn.release();
+    }
 
 }
 
 
 
-export {deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+export {addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 

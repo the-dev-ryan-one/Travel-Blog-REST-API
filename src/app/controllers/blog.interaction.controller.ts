@@ -1,6 +1,6 @@
 import Logger from "../../config/logger";
 import {RequestHandler} from "express";
-import {reactToBlogExecute, getUserIdOfBlogCreator, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments , getSpecificReaction, deleteReaction} from "../models/blog.model";
+import {addCommentToBlogExecute, commentParentIdIsNull, reactToBlogExecute, getUserIdOfBlogCreator, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments , getSpecificReaction, deleteReaction} from "../models/blog.model";
 import {getPool} from "../../config/db";
 import {RowDataPacket} from "mysql2";
 import {intValidator, validate} from "../services/validator";
@@ -169,6 +169,8 @@ export const getAllBlogComments: RequestHandler = async (req, res) => {
 
 export const addCommentToBlog: RequestHandler = async (req, res) => {
 
+    const inputBlogId = req.params['id'] as string;
+
     const validated = await validate(schemas.blog_comment_post, req.body);
     if (validated !== true) {
         res.status(400).send("Bad request");
@@ -183,18 +185,20 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        const blogId = req.body['parentId'];
-        const IdExists = await checkBlogIdExistsHelper(blogId);
-        if (IdExists != true) {
+        // const blogId = req.params;
+        const IdExists = await checkBlogIdExistsHelper( inputBlogId);
+        if (IdExists !== true) {
             res.status(404).send("Not Found. No blog with specified ID");
             return;
         }
 
+        if (!await commentParentIdIsNull( req.body['parentId'] )) {
+            res.status(403).send("Forbidden. Cannot add comment to a comment that already has a parent");
+            return;
+        }
 
-
-
-
-
+        await addCommentToBlogExecute(inputBlogId, req.body['comment'], req.body['parentId'], String(userId) );
+        res.status(201).send("Created");
 
     } catch (error) {
         Logger.error(error);
