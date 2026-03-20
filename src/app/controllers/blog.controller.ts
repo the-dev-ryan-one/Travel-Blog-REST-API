@@ -3,8 +3,14 @@ import Logger from "../../config/logger";
 import * as blogModels from "../models/blog.model"
 import {intValidator, validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
-import {getUserIdFromToken} from "../models/user.model";
-import {checkBlogIdExistsHelper, getBlogComments, getUserIdOfBlogCreator} from "../models/blog.model";
+import {getUserIdFromToken, updateUserDetails} from "../models/user.model";
+import {
+    getSeriesOfBlog,
+    checkBlogIdExistsHelper,
+    getBlogComments,
+    getUserIdOfBlogCreator,
+    updateBlogExecute
+} from "../models/blog.model";
 
 export const getAllBlogs: RequestHandler = async (req, res) => {
     try {
@@ -73,18 +79,6 @@ export const addBlog: RequestHandler = async (req, res) => {
         const blogId = await blogModels.addBlogExecute(req.body, String(userId) );
         res.status(201).json({blogId});
 
-    } catch (error) {
-        Logger.error(error);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
-    }
-}
-
-export const updateBlog: RequestHandler = async (req, res) => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
-        return;
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
@@ -178,3 +172,76 @@ export const getSeries: RequestHandler = async (req, res): Promise<void> => {
         res.status(500).send();
     }
 }
+
+export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
+
+    const inputBlogId = req.params.id as string;
+
+    if (!intValidator(inputBlogId) ) {
+        res.status(400).send("Bad Request. invalid param input");
+        return;
+    }
+
+    const validated = await validate(schemas.blog_patch, req.body);
+    if (validated !== true) {
+        res.status(400).send("Bad request. invalid request body");
+        return;
+    }
+
+    try {
+
+        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
+        if (userId === null) {
+            res.status(401).send("Unauthorized");
+            return;
+        }
+
+        const checkBlogExists = await checkBlogIdExistsHelper(inputBlogId);
+        if (checkBlogExists !== true) {
+            res.status(404).send("Not Found. No blog found with id");
+            return;
+        }
+
+        const creatorOfBlog =  await getUserIdOfBlogCreator(inputBlogId);
+        if (userId !== creatorOfBlog) {
+            res.status(403).send("Forbidden. Only the creator of a blog may change it");
+            return;
+        }
+
+        const seriesofBlog = await getSeriesOfBlog(inputBlogId);
+        if (seriesofBlog !== null && req.body['series']) {
+            res.status(403).send("Forbidden. May not change the series of a blog once it is set");
+            return;
+        }
+
+        const dbColNamesMapping: {[key: string]: string} = {
+            title: 'title',
+            description: 'description',
+            cityId: 'city_id',
+            categoryIds: 'category_id'
+        }
+
+        const sqlClauses = [];
+        const sqlValues = [];
+        const categoryIdsList = req.body['categoryIds'];
+
+        let key;
+        for ( key of Object.keys(req.body) ) {
+            if (key !== "categoryIds") {
+                sqlClauses.push(`${dbColNamesMapping[key]} = ?`);
+                sqlValues.push(req.body[key]);
+            }
+        }
+
+
+        await updateBlogExecute(sqlClauses, sqlValues, inputBlogId, categoryIdsList);
+        res.status(200).send("OK");
+
+    } catch (error) {
+        Logger.error(error);
+        res.statusMessage = "Internal Server Error";
+        res.status(500).send();
+    }
+}
+
+

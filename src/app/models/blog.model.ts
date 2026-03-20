@@ -390,7 +390,59 @@ const updateBlogImage = async(inputBlogImage: string , newImageFileName: string 
 
 };
 
+const getSeriesOfBlog = async(inputBlogId: string): Promise<any> => {
+
+    Logger.info("getting blog series");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "select series from blog where id = ?";
+        const [queryResult] = await conn.query<RowDataPacket[]>(query , [inputBlogId] );
+
+        if (queryResult.length === 0) {
+            return null;
+        } else {
+            return queryResult[0];
+        }
+
+    } finally {
+        conn.release();
+    }
+
+};
+
+const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inputBlogId: string, categoryIdsList: number[]): Promise<any> => {
+
+    Logger.info("Updating User Details");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = `UPDATE blog SET ${sqlClauses.join(', ')} WHERE id = ?`;
+        const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues.concat(inputBlogId) );
+
+        if (categoryIdsList && categoryIdsList.length > 0) {
+            const query2 = "DELETE FROM blog_categories WHERE blog_id = ?";
+            await conn.query(query2, [inputBlogId]);
+
+            let categoryId;
+            for (categoryId of categoryIdsList) {
+
+                const query3 = "INSERT INTO blog_categories (blog_id, category_id) VALUES (?, ?)";
+                const [query2Result] = await conn.query<ResultSetHeader>(query3, [inputBlogId, categoryId]);
+            }
+        }
+
+        return;
+
+    } finally {
+        conn.release();
+    }
+
+};
 
 
-export {updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+
+export {updateBlogExecute, getSeriesOfBlog, updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 
