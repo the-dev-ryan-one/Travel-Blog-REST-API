@@ -190,6 +190,24 @@ const getUserImageExecute = async(inputUserId: string): Promise<any> => {
 
 };
 
+const deleteUserImageExecute = async(inputUserId: string): Promise<number> => {
+
+    Logger.info("deleting user image");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = `UPDATE user SET image_filename = NULL WHERE id = ?`;
+        const [queryResult] = await conn.query<ResultSetHeader>(query , [inputUserId] );
+
+        return queryResult.affectedRows;
+
+    } finally {
+        conn.release();
+    }
+
+};
 
 
-export {getUserImageExecute, registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken, fetchHashedUserPassword, checkIfEmailAlreadyExists, updateUserDetails };
+
+export {deleteUserImageExecute, getUserImageExecute, registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken, fetchHashedUserPassword, checkIfEmailAlreadyExists, updateUserDetails };
