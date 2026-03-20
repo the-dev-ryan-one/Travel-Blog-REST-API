@@ -109,7 +109,7 @@ export const deleteBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        if (!checkBlogIdExistsHelper(inputBlogId)) {
+        if (! await checkBlogIdExistsHelper(inputBlogId)) {
             res.status(404).send("Not Found. No blog found with id");
             return;
         }

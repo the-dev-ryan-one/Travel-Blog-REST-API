@@ -168,6 +168,28 @@ const updateUserDetails = async(sqlClauses: string[], sqlValues: string[], input
 
 };
 
+const getUserImageExecute = async(inputUserId: string): Promise<any> => {
+
+    Logger.info("getting user image");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = `select image_filename from user where id = ?`;
+        const [queryResult] = await conn.query<RowDataPacket[]>(query , [inputUserId] );
+
+        if (queryResult.length === 0) {
+            return null;
+        } else {
+            return queryResult[0].image_filename;
+        }
+
+    } finally {
+        conn.release();
+    }
+
+};
 
 
-export {registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken, fetchHashedUserPassword, checkIfEmailAlreadyExists, updateUserDetails };
+
+export {getUserImageExecute, registerUser , loginUser, updateAuthToken, logoutUser, viewUserDetails, getuserSeries, getUserIdFromToken, fetchHashedUserPassword, checkIfEmailAlreadyExists, updateUserDetails };
