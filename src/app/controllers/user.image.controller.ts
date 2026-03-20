@@ -1,7 +1,7 @@
 import {RequestHandler} from "express";
 import Logger from "../../config/logger";
 import {intValidator} from "../services/validator";
-import {deleteUserImageExecute, viewUserDetails, getUserImageExecute, getUserIdFromToken} from "../models/user.model";
+import {updateUserImage, deleteUserImageExecute, viewUserDetails, getUserImageExecute, getUserIdFromToken} from "../models/user.model";
 import fs from "mz/fs";
 
 
@@ -88,7 +88,7 @@ const deleteImage: RequestHandler = async (req, res): Promise<void> => {
 const setImage: RequestHandler = async (req, res): Promise<void> => {
 
     const inputUserId = req.params.id as string;
-    const imageTypeProvided = req.header['content-type'] as string;
+    const imageTypeProvided = req.headers['content-type'] as string;
     
     if (!intValidator(inputUserId) ) {
         res.status(400).send("Bad Request. input user ID param not valid");
@@ -102,8 +102,7 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
     }
 
     try {
-
-        const inputUserId = req.params.id as string;
+        
         const checkUserInDb = await viewUserDetails(inputUserId);
         if (checkUserInDb.length === 0) {
             res.status(404).send("Not Found. No user with specified ID");
@@ -123,17 +122,19 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
         }
 
         const retrievedImage = await getUserImageExecute(inputUserId);
+        const newImageFileName='user_'+String(inputUserId)+'.'+imageTypeProvided.replace('image/', '');
+        await fs.writeFile(`./storage/images/${newImageFileName}`, req.body);
+
         if (retrievedImage === null) {
-            await createUserImage(inputUserId);
+            await updateUserImage(inputUserId , newImageFileName);
             res.status(201).send("Created (New image created)");
             return;
         } else {
-            await updateUserImage(inputUserId);
-            res.status(201).send("OK (Image updated).");
+            await fs.unlink(`./storage/images/${retrievedImage}`);
+            await updateUserImage(inputUserId, newImageFileName);
+            res.status(200).send("OK (Image updated).");
             return;
         }
-
-
 
     } catch (error) {
         Logger.error(error);
