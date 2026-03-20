@@ -372,7 +372,25 @@ const getBlogImageExecute  = async (inputBlogId: string): Promise<any> => {
 
 }
 
+const updateBlogImage = async(inputBlogImage: string , newImageFileName: string ): Promise<any> => {
+
+    Logger.info("updating Blog image");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "UPDATE blog SET image_filename = ? WHERE id = ?";
+        const [queryResult] = await conn.query<ResultSetHeader>(query , [newImageFileName, inputBlogImage] );
+
+        return;
+
+    } finally {
+        conn.release();
+    }
+
+};
 
 
-export {getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+
+export {updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 
