@@ -1,11 +1,36 @@
 import Logger from "../../config/logger";
 import {RequestHandler} from "express";
+import {intValidator} from "../services/validator";
+import {getUserImageExecute, viewUserDetails} from "../models/user.model";
+import {checkBlogIdExistsHelper, getBlogImageExecute} from "../models/blog.model";
 
 export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
+
+    const inputBlogId = req.params.id as string;
+
+    if (!intValidator(inputBlogId) ) {
+        res.status(400).send("Bad Request");
         return;
+    }
+
+    try {
+
+        const checkBlogInDb = await checkBlogIdExistsHelper(inputBlogId);
+        if (!checkBlogInDb) {
+            res.status(404).send("Not Found. No blog with id");
+            return;
+        }
+
+        const retrievedImage = await getBlogImageExecute(inputBlogId);
+        if (retrievedImage === null) {
+            res.status(404).send("Not Found. Blog has no image");
+            return;
+        } else {
+            const pathToImage =  `./storage/images/${retrievedImage}`;
+            res.status(200).sendFile(pathToImage, { root: '.' });
+            return;
+        }
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
