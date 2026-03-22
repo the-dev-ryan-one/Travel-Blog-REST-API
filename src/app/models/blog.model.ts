@@ -510,7 +510,7 @@ const blogSearch = async ( searchQuery: any )=> {
 
     }
     
-    const sortByDict = {
+    const sortByDict: {[key: string] : string } = {
         'ALPHABETICAL_ASC':  'blog.title ASC',
         'ALPHABETICAL_DESC': 'blog.title DESC',
         'REACTIONS_ASC':     'COUNT(blog_reactions.reaction) ASC',

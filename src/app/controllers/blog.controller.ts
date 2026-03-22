@@ -235,7 +235,7 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
 
 export const getAllBlogs: RequestHandler = async (req, res) => {
 
-    const validated = await validate(schemas.blog_search, req.body);
+    const validated = await validate(schemas.blog_search, req.query);
     if (validated !== true) {
         res.status(400).send("Bad request");
         return;
@@ -243,14 +243,16 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
 
     try {
 
-        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
-        if (userId === null) {
-            res.status(401).send("Unauthorized");
-            return;
+        if (req.query.interactedByMe === "true") {
+            const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
+            if (userId === null) {
+                res.status(401).send("Unauthorized");
+                return;
+            }
         }
         
-        await blogSearch(req.body);
-        res.status(200).send("OK");
+        const retrivedBlogs = await blogModels.blogSearch(req.query);
+        res.status(200).json(retrivedBlogs);
         
     } catch (error) {
         Logger.error(error);
