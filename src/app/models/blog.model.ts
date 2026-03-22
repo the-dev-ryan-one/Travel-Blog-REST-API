@@ -442,7 +442,125 @@ const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inpu
 
 };
 
+const blogSearch = async ( searchQuery: any )=> {
+
+    Logger.info("performing blog search");
+    const conn = await getPool().getConnection();
+
+    let query = `SELECT
+        blog.id AS blogId,
+        blog.title,
+        blog.city_id AS cityId,
+        blog.creator_id AS creatorId,
+        user.first_name AS creatorFirstName,
+        user.last_name AS creatorLastName,
+        blog.series,
+        blog.creation_date AS creationDate,
+        COUNT(blog_reactions.reaction) AS numReactions,
+        GROUP_CONCAT(blog_categories.category_id) AS categoryIds from blog
+        JOIN user on blog.creator_id = user.id
+        LEFT JOIN blog_reactions on blog.id = blog_reactions.blog_id
+        LEFT JOIN blog_categories on blog.id = blog_categories.blog_id`
+    
+    const listOfConditionals = [];
+    const searchParametersList = [];
+
+    if (searchQuery.q) {
+
+        listOfConditionals.push("(blog.title LIKE ? OR blog.description LIKE ?)");
+        searchParametersList.push(`%${searchQuery.q}%`, `%${searchQuery.q}%`);
+
+    }
+
+    if (searchQuery.categoryIds) {
+
+        listOfConditionals.push("blog_categories.category_id IN (?)");
+        searchParametersList.push(searchQuery.categoryIds);
+    }
+
+    if (searchQuery.cityIds) {
+        listOfConditionals.push("blog.city_id IN (?)");
+        searchParametersList.push(searchQuery.cityIds);
+
+    }
+
+    if (searchQuery.creatorId) {
+        listOfConditionals.push("blog.creator_id = ?");
+        searchParametersList.push(searchQuery.creatorId);
+    }
+
+    if (listOfConditionals.length > 0) {
+        query += ' WHERE ';
 
 
-export {updateBlogExecute, getSeriesOfBlog, updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+        for (let i=0 ; i < listOfConditionals.length ; i++) {
+            query += listOfConditionals[i];
+            if (i !==  listOfConditionals.length - 1) {
+                query += ' AND ';
+            }
+        }
+
+    }
+    
+    query += ' GROUP BY blog.id';
+
+    if (searchQuery.numReactions > 0) {
+        query += ` HAVING COUNT(blog_reactions.reaction) >= ?`;
+        searchParametersList.push(searchQuery.numReactions);
+
+    }
+    
+    const sortByDict = {
+        'ALPHABETICAL_ASC':  'blog.title ASC',
+        'ALPHABETICAL_DESC': 'blog.title DESC',
+        'REACTIONS_ASC':     'COUNT(blog_reactions.reaction) ASC',
+        'REACTIONS_DESC':    'COUNT(blog_reactions.reaction) DESC',
+        'CREATED_ASC':       'blog.creation_date ASC',
+        'CREATED_DESC':      'blog.creation_date DESC',
+    }
+
+    if (searchQuery.sortBy) {
+        query += ` ORDER BY ${sortByDict[searchQuery.sortBy]} , blog.id ASC`;
+    } else {
+        query += ` ORDER BY blog.creation_date DESC, blog.id ASC`;
+    }
+
+    if (searchQuery.count) {
+        query += ` LIMIT ?`;
+        searchParametersList.push(searchQuery.count);
+
+    }
+
+    if (searchQuery.startIndex) {
+        query += ` OFFSET ?`;
+        searchParametersList.push(searchQuery.startIndex);
+    }
+
+    const [queryResult] = await conn.query<RowDataPacket[]>(query, searchParametersList);
+    conn.release();
+
+    const toReturn = {
+        'blogs' : queryResult,
+        count: queryResult.length
+    };
+    
+    return toReturn;
+
+    // return queryResult.map((element) => ({
+    //
+    //     commentId: element.id,
+    //     commenterId: element.user_id,
+    //     commenterFirstName: element.first_name,
+    //     commenterLastName: element.last_name,
+    //     comment: element.comment,
+    //     timestamp: element.timestamp,
+    //     parentId: element.parent_id
+    //
+    // }));
+
+}
+
+
+
+export {blogSearch, updateBlogExecute, getSeriesOfBlog, updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 

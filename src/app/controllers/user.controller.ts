@@ -91,11 +91,15 @@ const login: RequestHandler = async (req, res): Promise<void> => {
 const logout: RequestHandler = async (req, res): Promise<void> => {
 
     Logger.http('Logging out User');
+    const token = req.headers['x-authorization'] as string;
 
-    console.log(req.headers['x-authorization'].toString());
+    if (!token) {
+        res.status(401).send("Unauthorized. No authorization Cannot log out if you are not authenticated");
+        return;
+    }
 
     try {
-        const result = await userModels.logoutUser(req.headers['x-authorization'].toString() );
+        const result = await userModels.logoutUser(token);
 
         console.log("printing header : " , result);
 

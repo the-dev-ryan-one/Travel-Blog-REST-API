@@ -12,17 +12,6 @@ import {
     updateBlogExecute
 } from "../models/blog.model";
 
-export const getAllBlogs: RequestHandler = async (req, res) => {
-    try {
-        res.statusMessage = "Not Implemented!";
-        res.status(501).send();
-        return;
-    } catch (error) {
-        Logger.error(error);
-        res.statusMessage = "Internal Server Error";
-        res.status(500).send();
-    }
-}
 
 export const getBlog: RequestHandler = async (req, res) => {
 
@@ -237,6 +226,32 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
         await updateBlogExecute(sqlClauses, sqlValues, inputBlogId, categoryIdsList);
         res.status(200).send("OK");
 
+    } catch (error) {
+        Logger.error(error);
+        res.statusMessage = "Internal Server Error";
+        res.status(500).send();
+    }
+}
+
+export const getAllBlogs: RequestHandler = async (req, res) => {
+
+    const validated = await validate(schemas.blog_search, req.body);
+    if (validated !== true) {
+        res.status(400).send("Bad request");
+        return;
+    }
+
+    try {
+
+        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
+        if (userId === null) {
+            res.status(401).send("Unauthorized");
+            return;
+        }
+        
+        await blogSearch(req.body);
+        res.status(200).send("OK");
+        
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
