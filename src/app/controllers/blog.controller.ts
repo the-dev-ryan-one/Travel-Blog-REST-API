@@ -5,6 +5,7 @@ import {intValidator, validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
 import {getUserIdFromToken, updateUserDetails} from "../models/user.model";
 import {
+    checkCategoryIdInDb,
     getSeriesOfBlog,
     checkBlogIdExistsHelper,
     getBlogComments,
@@ -242,6 +243,23 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
     }
 
     try {
+
+        let categoriesList;
+        if (req.query.categoryIds) {
+            if (Array.isArray(req.query.categoryIds)) {
+                categoriesList = req.query.categoryIds;
+            } else {
+                categoriesList = [req.query.categoryIds];
+            }
+            let element;
+            for (element of categoriesList) {
+                const idExists = await checkCategoryIdInDb(element);
+                if (!idExists) {
+                    res.status(400).send("Bad request");
+                    return;
+                }
+            }
+        }
 
         if (req.query.interactedByMe === "true") {
             const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
