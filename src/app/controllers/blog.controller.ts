@@ -187,6 +187,15 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
 
     try {
 
+        let catId;
+        for (catId of req.body.categoryIds) {
+            const validateId = await checkCategoryIdInDb(catId);
+            if (!validateId) {
+                res.status(400).send("Bad request. invalid catrgory id");
+                return;
+            }
+        }
+
         const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
         if (userId === null) {
             res.status(401).send("Unauthorized");
