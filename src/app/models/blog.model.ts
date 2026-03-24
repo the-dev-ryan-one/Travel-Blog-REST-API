@@ -271,7 +271,7 @@ const commentParentIdIsNull = async (inputBlogId: number): Promise<boolean> => {
         const query = "SELECT parent_id FROM blog_comments WHERE id = ?";
         const [queryResult] = await conn.query<RowDataPacket[]>(query, [inputBlogId]);
 
-        if (!queryResult[0].parent_id === null) {
+        if (queryResult[0].parent_id === null) {
             return true;
         } else {
             return false;
