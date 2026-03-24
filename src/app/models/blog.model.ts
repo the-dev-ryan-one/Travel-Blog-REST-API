@@ -303,7 +303,7 @@ const addCommentToBlogExecute  = async (inputBlogId: string , comment: string, p
 
 const getBlogExecute  = async (blogToGet: string): Promise<any> => {
 
-    Logger.info("adding comment to blog");
+    Logger.info("getting a specific blog");
     const conn = await getPool().getConnection();
 
     const queriesList = ["SELECT * FROM blog WHERE id = ?",
@@ -313,12 +313,19 @@ const getBlogExecute  = async (blogToGet: string): Promise<any> => {
         "SELECT category_id FROM blog_categories WHERE blog_id = ?"];
 
     try {
-
+        let count = 0;
         let query;
         let queryResultList = [];
         for (query of queriesList) {
-            let [queryResult] = await conn.query<RowDataPacket[]>(query, [blogToGet]);
-            queryResultList.push(queryResult);
+            count++;
+            if (count === 2) {
+                let [queryResult]: [RowDataPacket[], any] = await conn.query<RowDataPacket[]>(query, [queryResultList[0][0].creator_id] );
+                queryResultList.push(queryResult);
+
+            } else {
+                let [queryResult] = await conn.query<RowDataPacket[]>(query, [blogToGet]);
+                queryResultList.push(queryResult);
+            }
         }
 
         const blogResults = queryResultList[0][0];
@@ -603,12 +610,32 @@ const checkCategoryIdInDb = async ( categoryId: any )=> {
     } finally {
         conn.release();
     }
+}
 
+const checkCityIdExists = async ( inputCityId: any )=> {
+
+    Logger.info("checking city Id exists");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "select id from city where id = ?";
+        const [queryResult] = await conn.query<RowDataPacket[]>(query, [inputCityId]);
+
+        if (queryResult.length === 0) {
+            return false;
+        } else {
+            return true;
+        }
+
+    } finally {
+        conn.release();
+    }
 
 
 }
 
 
 
-export {checkCategoryIdInDb, blogSearch, updateBlogExecute, getSeriesOfBlog, updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+export {checkCityIdExists, checkCategoryIdInDb, blogSearch, updateBlogExecute, getSeriesOfBlog, updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 

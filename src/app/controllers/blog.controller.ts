@@ -5,6 +5,7 @@ import {intValidator, validate} from "../services/validator";
 import * as schemas from "../resources/schemas.json";
 import {getUserIdFromToken, updateUserDetails} from "../models/user.model";
 import {
+    checkCityIdExists,
     checkCategoryIdInDb,
     getSeriesOfBlog,
     checkBlogIdExistsHelper,
@@ -51,6 +52,12 @@ export const addBlog: RequestHandler = async (req, res) => {
     }
 
     try {
+
+        const validateCityId = await checkCityIdExists(req.body.cityId as number);
+        if (!validateCityId) {
+            res.status(400).send("Bad request");
+            return;
+        }
 
         const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
 
