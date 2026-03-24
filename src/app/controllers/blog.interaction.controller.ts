@@ -192,7 +192,7 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        if (req.body['parentId'] !== null) {
+        if (req.body['parentId'] != null) {
             if (!await commentParentIdIsNull(req.body['parentId'])) {
                 res.status(403).send("Forbidden. Cannot add comment to a comment that already has a parent");
                 return;

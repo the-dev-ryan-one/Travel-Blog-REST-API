@@ -24,19 +24,15 @@ const register: RequestHandler = async (req, res): Promise<void> => {
 
     }
 
-    const sqlQuery = "SELECT id FROM user WHERE email = ?";
-
-    const [sqlResponse] = await getPool().query<RowDataPacket[]>(sqlQuery, [req.body.email]);
-
-    if (sqlResponse.length > 0) {
-
-        res.status(403).send(" Forbidden. Email already in use");
-        return;
-    }
-
     try {
+        const sqlQuery = "SELECT id FROM user WHERE email = ?";
+        const [sqlResponse] = await getPool().query<RowDataPacket[]>(sqlQuery, [req.body.email]);
+        if (sqlResponse.length > 0) {
+            res.status(403).send(" Forbidden. Email already in use");
+            return;
+        }
 
-        const result = await userModels.registerUser( req.body.firstName, req.body.lastName, req.body.email, req.body.password );
+        const result = await userModels.registerUser( req.body.firstName, req.body.lastName, req.body.email, await hash(req.body.password) );
         res.status(201).json({ userId: result.insertId });
         return;
     } catch (error) {
@@ -160,17 +156,24 @@ const view: RequestHandler = async (req, res): Promise<void> => {
 
         }
 
-        const dataQueryResult = await viewUserDetails(req.params.id as string) ;
+        const [dataQueryResult] = await viewUserDetails(req.params.id as string) ;
 
         console.log("dataQueryResult: " , dataQueryResult);
 
         if (isAuthenticated) {
 
-            res.status(200).json(dataQueryResult);
+            res.status(200).json({
+                email: dataQueryResult.email,
+                firstName: dataQueryResult.first_name,
+                lastName: dataQueryResult.last_name
+            });
 
         } else {
 
-            res.status(200).json({ firstName : dataQueryResult[0].first_name , lastName :  dataQueryResult[0].last_name });
+            res.status(200).json({
+                firstName: dataQueryResult.first_name,
+                lastName: dataQueryResult.last_name
+            });
 
         }
 
@@ -258,7 +261,11 @@ const update: RequestHandler = async (req, res): Promise<void> => {
         for ( key of Object.keys(req.body) ) {
             if (key !== "currentPassword" ) {
                 sqlClauses.push(`${dbColNamesMapping[key]} = ?`);
-                sqlValues.push(req.body[key]);
+                if (key === "password") {
+                    sqlValues.push(await hash(req.body[key]) );
+                } else {
+                    sqlValues.push(req.body[key]);
+                }
             }
         }
 

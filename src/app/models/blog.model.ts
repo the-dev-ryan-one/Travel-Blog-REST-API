@@ -44,7 +44,6 @@ const getCategories = async() : Promise<any[]> => {
         const query = "select * from category";
 
         const [rows] = await conn.query<RowDataPacket[]>(query);
-        conn.release();
 
         return rows.map((row) => ({
 
@@ -184,7 +183,7 @@ const reactToBlogExecute = async (blogId: string, userId: number, reaction: stri
             return queryResult.affectedRows;
         } else {
             const query = "INSERT INTO blog_reactions (blog_id, user_id, reaction) VALUES (?, ?, ?)";
-            const [queryResult] = await conn.query<ResultSetHeader>(query, [reaction, blogId, userId]);
+            const [queryResult] = await conn.query<ResultSetHeader>(query, [blogId, userId, reaction]);
             return queryResult.affectedRows;
         }
 
@@ -200,7 +199,7 @@ const doesSeriesAlreadyExists = async (seriesStringToCheck: string , currentUser
     const conn = await getPool().getConnection();
 
     try {
-            const query = "SELECT * from blog WHERE series = ? AND creator_id != ?";
+            const query = "SELECT * from blog WHERE LOWER(series) = LOWER(?) AND creator_id != ?";
             const [queryResult] = await conn.query<RowDataPacket[]>(query, [seriesStringToCheck, currentUserId]);
 
             if (queryResult.length === 0) {
@@ -222,7 +221,7 @@ const addBlogExecute  = async (requestBodyBlogObject: any , userId: string): Pro
 
     const title = String(requestBodyBlogObject['title']);
     const description = String(requestBodyBlogObject['description']);
-    const series = String(requestBodyBlogObject['series']) || null;
+    const series = String(requestBodyBlogObject['series']) ?? null;
     const cityId = Number(requestBodyBlogObject['cityId']);
     const categoryIds = requestBodyBlogObject['categoryIds'] as number[];
 
@@ -401,22 +400,19 @@ const getSeriesOfBlog = async(inputBlogId: string): Promise<any> => {
 
     Logger.info("getting blog series");
     const conn = await getPool().getConnection();
-
     try {
-
         const query = "select series from blog where id = ?";
         const [queryResult] = await conn.query<RowDataPacket[]>(query , [inputBlogId] );
 
         if (queryResult.length === 0) {
             return null;
         } else {
-            return queryResult[0];
+            return queryResult[0]?.series ?? null;
         }
 
     } finally {
         conn.release();
     }
-
 };
 
 const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inputBlogId: string, categoryIdsList: number[]): Promise<any> => {
@@ -463,7 +459,7 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
         user.last_name AS creatorLastName,
         blog.series,
         blog.creation_date AS creationDate,
-        COUNT(DISTINCT blog_reactions.reaction) AS numReactions,
+        COUNT(blog_reactions.reaction) AS numReactions,
         GROUP_CONCAT(DISTINCT blog_categories.category_id) AS categoryIds from blog
         JOIN user on blog.creator_id = user.id
         LEFT JOIN blog_reactions on blog.id = blog_reactions.blog_id
@@ -505,6 +501,11 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
 
     }
 
+    if (searchQuery.commenterId) {
+        listOfConditionals.push(`EXISTS (SELECT 1 FROM blog_comments WHERE blog_comments.blog_id = blog.id AND blog_comments.user_id = ?)`);
+        searchParametersList.push(searchQuery.commenterId);
+    }
+
     console.log(listOfConditionals);
 
     if (listOfConditionals.length > 0) {
@@ -523,7 +524,7 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
     query += ' GROUP BY blog.id';
 
     if (searchQuery.numReactions) {
-        query += ` HAVING COUNT(DISTINCT blog_reactions.reaction) >= ?`;
+        query += ` HAVING COUNT(blog_reactions.reaction) >= ?`;
         searchParametersList.push(parseInt(searchQuery.numReactions));
 
     }
@@ -531,8 +532,8 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
     const sortByDict: {[key: string] : string } = {
         'ALPHABETICAL_ASC':  'blog.title ASC',
         'ALPHABETICAL_DESC': 'blog.title DESC',
-        'REACTIONS_ASC':     'COUNT(DISTINCT blog_reactions.reaction) ASC',
-        'REACTIONS_DESC':    'COUNT(DISTINCT blog_reactions.reaction) DESC',
+        'REACTIONS_ASC':     'COUNT(blog_reactions.reaction) ASC',
+        'REACTIONS_DESC':    'COUNT(blog_reactions.reaction) DESC',
         'CREATED_ASC':       'blog.creation_date ASC',
         'CREATED_DESC':      'blog.creation_date DESC',
     }
@@ -550,8 +551,12 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
 
     let element;
     for (element of queryResult) {
-        element.categoryIds = element.categoryIds.split(",");
-        element.categoryIds = element.categoryIds.map(Number).sort((x1: number , x2: number) => x1 - x2);
+        if (element.categoryIds) {
+            element.categoryIds = element.categoryIds.split(",");
+            element.categoryIds = element.categoryIds.map(Number).sort((x1: number, x2: number) => x1 - x2);
+        } else {
+            element.categoryIds = [];
+        }
     }
 
     // console.log(JSON.stringify(queryResult, null, 2));
@@ -573,11 +578,12 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
 
     console.log(JSON.stringify(searchQuery, null, 2));
 
-    const pagStartIndex = parseInt(searchQuery.startIndex);
-    const pagEndIndex = parseInt(searchQuery.count) + pagStartIndex;
-
-    if (pagStartIndex && pagEndIndex) {
+    const pagStartIndex = parseInt(searchQuery.startIndex) || 0;
+    if (searchQuery.count !== undefined) {
+        const pagEndIndex = parseInt(searchQuery.count) + pagStartIndex;
         toReturn = toReturn.slice(pagStartIndex, pagEndIndex);
+    } else {
+        toReturn = toReturn.slice(pagStartIndex);
     }
 
     const toReturnFinal = {
@@ -598,7 +604,7 @@ const checkCategoryIdInDb = async ( categoryId: any )=> {
 
     try {
 
-        const query = "select * from blog_categories where category_id = ?";
+        const query = "select * from category where id = ?";
         const [queryResult] = await conn.query<RowDataPacket[]>(query, [categoryId]);
 
         if (queryResult.length === 0) {

@@ -33,6 +33,19 @@ export const getBlog: RequestHandler = async (req, res) => {
             return;
         }
 
+
+        if (req.query.cityIds) {
+            const cityIdsList = Array.isArray(req.query.cityIds)?req.query.cityIds : [req.query.cityIds];
+            let cityId;
+            for (cityId of cityIdsList) {
+                const validateCityId = await checkCityIdExists (cityId);
+                if (validateCityId !== true) {
+                    res.status(400).send("Not Found. 1 or more cities not found");
+                    return;
+                }
+            }
+        }
+
         const retrievedBlog = await blogModels.getBlogExecute(blogToGet);
         res.status(200).json(retrievedBlog);
 
