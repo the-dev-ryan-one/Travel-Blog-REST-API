@@ -459,7 +459,7 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
         user.last_name AS creatorLastName,
         blog.series,
         blog.creation_date AS creationDate,
-        COUNT(blog_reactions.reaction) AS numReactions,
+        COUNT(DISTINCT blog_reactions.reaction) AS numReactions,
         GROUP_CONCAT(DISTINCT blog_categories.category_id) AS categoryIds from blog
         JOIN user on blog.creator_id = user.id
         LEFT JOIN blog_reactions on blog.id = blog_reactions.blog_id
@@ -524,7 +524,7 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
     query += ' GROUP BY blog.id';
 
     if (searchQuery.numReactions) {
-        query += ` HAVING COUNT(blog_reactions.reaction) >= ?`;
+        query += ` HAVING COUNT(DISTINCT blog_reactions.reaction) >= ?`;
         searchParametersList.push(parseInt(searchQuery.numReactions));
 
     }
@@ -532,8 +532,8 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
     const sortByDict: {[key: string] : string } = {
         'ALPHABETICAL_ASC':  'blog.title ASC',
         'ALPHABETICAL_DESC': 'blog.title DESC',
-        'REACTIONS_ASC':     'COUNT(blog_reactions.reaction) ASC',
-        'REACTIONS_DESC':    'COUNT(blog_reactions.reaction) DESC',
+        'REACTIONS_ASC':     'COUNT(DISTINCT blog_reactions.reaction) ASC',
+        'REACTIONS_DESC':    'COUNT(DISTINCT blog_reactions.reaction) DESC',
         'CREATED_ASC':       'blog.creation_date ASC',
         'CREATED_DESC':      'blog.creation_date DESC',
     }
