@@ -10,7 +10,7 @@ import * as passwordServices from "../services/passwords";
 import crypto from 'crypto';
 import logger from "../../config/logger";
 import {getUserIdFromToken, getuserSeries, viewUserDetails, fetchHashedUserPassword, checkIfEmailAlreadyExists, updateUserDetails} from "../models/user.model";
-import {compare} from "../services/passwords";
+import {compare, hash} from "../services/passwords";
 
 
 
@@ -63,14 +63,18 @@ const login: RequestHandler = async (req, res): Promise<void> => {
     try {
         const result = await userModels.loginUser(req.body.email , req.body.password);
 
-        if (result.length == 0) {
+        if (result.length === 0) {
             res.status(401).send("Unauthorized. Incorrect email/password");
             return;
         }
 
         const [user] = result;
+        console.log("%%%%%%%%%%%%%%%%%%%%%% ");
+        console.log([user]);
+        console.log(user.password);
+        console.log( req.body.password);
 
-        if (user.password !== req.body.password) {
+        if (user.password !== await hash(req.body.password) ) {
             res.status(401).send("Unauthorized. Incorrect email/password");
             return;
         }
@@ -78,7 +82,7 @@ const login: RequestHandler = async (req, res): Promise<void> => {
             const randToken = crypto.randomBytes(32).toString('hex');
             await userModels.updateAuthToken(req.body.email , randToken);
 
-        res.status(200).json({userId: user.user_id , token: randToken});
+        res.status(200).json({userId: user.id , token: randToken});
 
     } catch(err) {
         Logger.error(err);
@@ -166,7 +170,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
 
         } else {
 
-            res.status(200).json({ first_name : dataQueryResult[0].first_name , last_name :  dataQueryResult[0].last_name });
+            res.status(200).json({ firstName : dataQueryResult[0].first_name , lastName :  dataQueryResult[0].last_name });
 
         }
 
