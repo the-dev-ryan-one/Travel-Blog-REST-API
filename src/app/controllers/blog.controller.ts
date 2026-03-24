@@ -187,20 +187,29 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
 
     try {
 
+        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
+        if (userId === null) {
+            res.status(401).send("Unauthorized");
+            return;
+        }
+
         let catId;
-        for (catId of req.body.categoryIds) {
-            const validateId = await checkCategoryIdInDb(catId);
+        if (Array.isArray(req.body.categoryIds)) {
+            for (catId of req.body.categoryIds) {
+                const validateId = await checkCategoryIdInDb(catId);
+                if (!validateId) {
+                    res.status(400).send("Bad request. invalid catrgory id");
+                    return;
+                }
+            }
+        } else if (req.body.categoryIds) {
+            const validateId = await checkCategoryIdInDb([req.body.categoryIds]);
             if (!validateId) {
                 res.status(400).send("Bad request. invalid catrgory id");
                 return;
             }
         }
 
-        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
-        if (userId === null) {
-            res.status(401).send("Unauthorized");
-            return;
-        }
 
         const checkBlogExists = await checkBlogIdExistsHelper(inputBlogId);
         if (checkBlogExists !== true) {
