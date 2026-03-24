@@ -442,7 +442,7 @@ const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inpu
 
 };
 
-const blogSearch = async ( searchQuery: any )=> {
+const blogSearch = async ( searchQuery: any , userId: number )=> {
 
     Logger.info("performing blog search");
     const conn = await getPool().getConnection();
@@ -489,6 +489,17 @@ const blogSearch = async ( searchQuery: any )=> {
         searchParametersList.push(searchQuery.creatorId);
     }
 
+    if (searchQuery.interactedByMe === "true") {
+        const subquery = `(EXISTS (SELECT 1 FROM blog_reactions WHERE blog_reactions.blog_id = blog.id AND blog_reactions.user_id = ?)
+        OR EXISTS (SELECT 1 FROM blog_comments WHERE blog_comments.blog_id = blog.id AND blog_comments.user_id = ?))`;
+        listOfConditionals.push(subquery);
+        searchParametersList.push(userId);
+        searchParametersList.push(userId);
+
+    }
+
+    console.log(listOfConditionals);
+
     if (listOfConditionals.length > 0) {
         query += ' WHERE ';
 
@@ -526,17 +537,6 @@ const blogSearch = async ( searchQuery: any )=> {
     }
 
     console.log(query);
-
-    // if (searchQuery.count) {
-    //     query += ` LIMIT ?`;
-    //     searchParametersList.push(parseInt(searchQuery.count));
-    //
-    // }
-    //
-    // if (searchQuery.startIndex) {
-    //     query += ` OFFSET ?`;
-    //     searchParametersList.push(parseInt(searchQuery.startIndex));
-    // }
 
     const [queryResult] = await conn.query<RowDataPacket[]>(query, searchParametersList);
     conn.release();

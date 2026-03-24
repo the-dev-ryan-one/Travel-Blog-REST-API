@@ -266,11 +266,15 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
             if (userId === null) {
                 res.status(401).send("Unauthorized");
                 return;
+            } else {
+                const retrivedBlogs = await blogModels.blogSearch(req.query , userId);
+                res.status(200).json(retrivedBlogs);
             }
+
+        } else {
+            const retrivedBlogs = await blogModels.blogSearch(req.query , 0);
+            res.status(200).json(retrivedBlogs);
         }
-        
-        const retrivedBlogs = await blogModels.blogSearch(req.query);
-        res.status(200).json(retrivedBlogs);
         
     } catch (error) {
         Logger.error(error);
