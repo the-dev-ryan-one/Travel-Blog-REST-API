@@ -282,7 +282,7 @@ const update: RequestHandler = async (req, res): Promise<void> => {
 
         await updateUserDetails(sqlClauses, sqlValues, inputUserId);
         res.status(200).send();
-        
+
     } catch (error) {
         Logger.error(error);
         res.statusMessage = "Internal Server Error";
