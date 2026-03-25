@@ -19,7 +19,7 @@ const register: RequestHandler = async (req, res): Promise<void> => {
     const validated = await validate(schemas.user_register, req.body);
     if (validated !== true) {
 
-        res.status(400).end();
+        res.status(400).send();
         return;
 
     }
@@ -28,7 +28,7 @@ const register: RequestHandler = async (req, res): Promise<void> => {
         const sqlQuery = "SELECT id FROM user WHERE email = ?";
         const [sqlResponse] = await getPool().query<RowDataPacket[]>(sqlQuery, [req.body.email]);
         if (sqlResponse.length > 0) {
-            res.status(403).send(" Forbidden. Email already in use");
+            res.status(403).send();
             return;
         }
 
@@ -52,7 +52,7 @@ const login: RequestHandler = async (req, res): Promise<void> => {
     const validation = await validate(schemas.user_login , req.body);
 
     if (validation !== true) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -60,14 +60,14 @@ const login: RequestHandler = async (req, res): Promise<void> => {
         const result = await userModels.loginUser(req.body.email , req.body.password);
 
         if (result.length === 0) {
-            res.status(401).send("Unauthorized. Incorrect email/password");
+            res.status(401).send();
             return;
         }
 
         const [user] = result;
 
         if (user.password !== await hash(req.body.password) ) {
-            res.status(401).send("Unauthorized. Incorrect email/password");
+            res.status(401).send();
             return;
         }
 
@@ -90,7 +90,7 @@ const logout: RequestHandler = async (req, res): Promise<void> => {
     const token = req.headers['x-authorization'] as string;
 
     if (!token) {
-        res.status(401).send("Unauthorized. No authorization Cannot log out if you are not authenticated");
+        res.status(401).send();
         return;
     }
 
@@ -98,11 +98,11 @@ const logout: RequestHandler = async (req, res): Promise<void> => {
         const result = await userModels.logoutUser(token);
 
         if (result == 0) {
-            res.status(401).send("Unauthorized. No authorization Cannot log out if you are not authenticated" );
+            res.status(401).send( );
             return;
         }
 
-        res.status(200).send("OK");
+        res.status(200).send();
 
     } catch(err) {
         Logger.error(err);
@@ -120,7 +120,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
     const validation = parseInt(id, 10);
 
     if ( isNaN(validation) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -132,7 +132,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
         const [userIdExistsQueryResult] = await conn.query<RowDataPacket[]>(userIdExistsQuery , [req.params.id]);
 
         if (userIdExistsQueryResult.length === 0) {
-            res.status(404).send("Not Found. No user with specified ID");
+            res.status(404).send();
             return;
         }
 
@@ -188,35 +188,43 @@ const update: RequestHandler = async (req, res): Promise<void> => {
 
         const inputUserId = req.params.id as string;
 
-        const token = req.headers['x-authorization'] as string;
-        const authorisationCheck = await getUserIdFromToken(token);
+        const token = req.headers['x-authorization'];
+
+        if (!token) {
+            res.status(401).send();
+            return;
+        }
+
+        const authorisationCheck = await getUserIdFromToken(String(token) );
 
         if (authorisationCheck === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         if ((await viewUserDetails(inputUserId)).length === 0) {
-            res.status(404).send("Not Found");
+            res.status(404).send();
             return;
         }
 
 
         if (String(authorisationCheck) !== inputUserId) {
-            res.status(403).send("Can not edit another user's information");
+            res.status(403).send();
             return;
         }
 
-        if ( await validate( schemas.user_edit , req.body ) !== true)  {
-            res.status(400).end();
-            return;
-        }
+
 
         if (req.body['password']) {
 
+            if (!req.body['currentPassword']) {
+                res.status(401).send();
+                return;
+            }
+
 
             if (req.body['password'] === req.body['currentPassword']) {
-                res.status(403).send("Identical current and new passwords");
+                res.status(403).send();
                 return;
             }
 
@@ -224,17 +232,27 @@ const update: RequestHandler = async (req, res): Promise<void> => {
             const inputPassword = req.body['currentPassword'];
 
             if (!(await compare(inputPassword, passwordHashFromDb))) {
-                res.status(401).send("Unauthorized");
+                res.status(401).send();
                 return;
             }
 
+        }
+
+        if ( await validate( schemas.user_edit , req.body ) !== true)  {
+            res.status(400).send();
+            return;
+        }
+
+        if (req.body['currentPassword'] && !req.body['password']) {
+            res.status(400).send();
+            return;
         }
 
         if (req.body['email']) {
 
             const inputEmail = req.body['email'] as string;
             if (await checkIfEmailAlreadyExists(inputEmail)) {
-                res.status(403).send("Email is already in use");
+                res.status(403).send();
                 return;
             }
 
@@ -263,7 +281,7 @@ const update: RequestHandler = async (req, res): Promise<void> => {
         }
 
         await updateUserDetails(sqlClauses, sqlValues, inputUserId);
-        res.status(200).send("OK");
+        res.status(200).send();
         
     } catch (error) {
         Logger.error(error);
@@ -280,7 +298,7 @@ const getSeries: RequestHandler = async (req, res) => {
     const parsedInt = parseInt(id, 10);
 
     if (isNaN(parsedInt)) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -292,7 +310,7 @@ const getSeries: RequestHandler = async (req, res) => {
         const [userIdExistsQueryResult] = await conn.query<RowDataPacket[]>(userIdExistsQuery, [req.params.id]);
 
         if (userIdExistsQueryResult.length === 0) {
-            res.status(404).send("Not Found. No user with specified ID");
+            res.status(404).send();
             return;
         }
 

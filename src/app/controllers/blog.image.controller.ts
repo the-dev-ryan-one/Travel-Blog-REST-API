@@ -15,7 +15,7 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
     const inputBlogId = req.params.id as string;
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -23,13 +23,13 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
 
         const checkBlogInDb = await checkBlogIdExistsHelper(inputBlogId);
         if (!checkBlogInDb) {
-            res.status(404).send("Not Found. No blog with id");
+            res.status(404).send();
             return;
         }
 
         const retrievedImage = await getBlogImageExecute(inputBlogId);
         if (retrievedImage === null) {
-            res.status(404).send("Not Found. Blog has no image");
+            res.status(404).send();
             return;
         } else {
             const pathToImage =  `./storage/images/${retrievedImage}`;
@@ -50,13 +50,13 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
     const imageTypeProvided = req.headers['content-type'] as string;
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
     const acceptableImageFileFormatsList = ['image/png','image/jpeg','image/gif'];
     if (!acceptableImageFileFormatsList.includes(imageTypeProvided)) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -64,20 +64,20 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
 
         const checkBlogInDb = await checkBlogIdExistsHelper(inputBlogId);
         if (!checkBlogInDb) {
-            res.status(404).send("Not Found. No blog found with id");
+            res.status(404).send();
             return;
         }
 
         const token = req.headers['x-authorization'] as string;
         const userIdRetrievedByToken = await getUserIdFromToken(token);
         if (userIdRetrievedByToken === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         const creatorOfBlog = await getUserIdOfBlogCreator(inputBlogId);
         if (creatorOfBlog != userIdRetrievedByToken) {
-            res.status(403).send("Forbidden. Only the creator of a blog can change the hero image\n");
+            res.status(403).send();
             return;
         }
 
@@ -87,12 +87,12 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
 
         if (retrievedImage === null) {
             await updateBlogImage(inputBlogId , newImageFileName);
-            res.status(201).send("Created (New image created)");
+            res.status(201).send();
             return;
         } else {
             await fs.unlink(`./storage/images/${retrievedImage}`);
             await updateBlogImage(inputBlogId, newImageFileName);
-            res.status(200).send("OK (Image updated).");
+            res.status(200).send();
             return;
         }
 

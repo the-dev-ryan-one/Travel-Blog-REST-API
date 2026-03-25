@@ -24,7 +24,7 @@ export const getAllBlogReactions: RequestHandler = async (req, res) => {
         const IdExists = await checkBlogIdExistsHelper(id);
 
         if (IdExists != true) {
-            res.status(404).send("Not Found. No blog with specified ID");
+            res.status(404).send();
             return;
         }
 
@@ -51,12 +51,12 @@ export const reactToBlog: RequestHandler = async (req, res) => {
     Logger.http("Reacting to blog");
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
     if (!validReactions.includes(reaction)) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -64,19 +64,19 @@ export const reactToBlog: RequestHandler = async (req, res) => {
 
         const userId = await getUserIdFromToken(authToken);
         if (userId === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         if (!await checkBlogIdExistsHelper(inputBlogId)) {
-            res.status(404).send("Not found. No blog with id");
+            res.status(404).send();
             return;
         }
 
         const blogCreatorId = await getUserIdOfBlogCreator(inputBlogId);
 
         if (blogCreatorId === userId) {
-            res.status(403).send("Forbidden. Can not react to a blog you created.");
+            res.status(403).send();
             return;
         }
 
@@ -84,10 +84,10 @@ export const reactToBlog: RequestHandler = async (req, res) => {
 
         if (reactionAlreadyExists !== null) {
             await reactToBlogExecute(inputBlogId , userId, reaction , true);
-            res.status(200).send("OK")
+            res.status(200).send();
         } else {
             await reactToBlogExecute(inputBlogId , userId, reaction, false);
-            res.status(200).send("OK")
+            res.status(200).send();
         }
 
     } catch (error) {
@@ -102,7 +102,7 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
     Logger.http("Deleting Blog Reaction");
 
     if (!intValidator(req.params.id as string) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -111,22 +111,22 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
         const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
 
         if (userId === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         if (!(await checkBlogIdExistsHelper(req.params.id as string)) ) {
-            res.status(404).send("Not found .No blog with id");
+            res.status(404).send();
             return;
         }
         
         if (await getSpecificReaction(req.params.id as string, String(userId) ) === null) {
-            res.status(403).send("Forbidden. Can not remove a reaction when one doesn't exist.");
+            res.status(403).send();
             return;
         }
 
         await deleteReaction(req.params.id as string, userId);
-        res.status(200).send("OK");
+        res.status(200).send();
 
     } catch (error) {
         Logger.error(error);
@@ -141,7 +141,7 @@ export const getAllBlogComments: RequestHandler = async (req, res) => {
     const validation = parseInt(blogId, 10);
 
     if (isNaN(validation)) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -150,7 +150,7 @@ export const getAllBlogComments: RequestHandler = async (req, res) => {
         const validateBlogId = await checkBlogIdExistsHelper(blogId);
 
         if (validateBlogId != true) {
-            res.status(404).send("Not Found. No blog found with id");
+            res.status(404).send();
             return;
         }
 
@@ -173,7 +173,7 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
 
     const validated = await validate(schemas.blog_comment_post, req.body);
     if (validated !== true) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -181,26 +181,26 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
 
         const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
         if (userId === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         // const blogId = req.params;
         const IdExists = await checkBlogIdExistsHelper( inputBlogId);
         if (IdExists !== true) {
-            res.status(404).send("Not Found. No blog with specified ID");
+            res.status(404).send();
             return;
         }
 
         if (req.body['parentId'] != null) {
             if (!await commentParentIdIsNull(req.body['parentId'])) {
-                res.status(403).send("Forbidden. Cannot add comment to a comment that already has a parent");
+                res.status(403).send();
                 return;
             }
         }
 
         await addCommentToBlogExecute(inputBlogId, req.body['comment'], req.body['parentId'], String(userId) );
-        res.status(201).send("Created");
+        res.status(201).send();
 
     } catch (error) {
         Logger.error(error);

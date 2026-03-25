@@ -10,7 +10,7 @@ const getImage: RequestHandler = async (req, res): Promise<void> => {
     const inputUserId = req.params.id as string;
 
     if (!intValidator(inputUserId) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -18,13 +18,13 @@ const getImage: RequestHandler = async (req, res): Promise<void> => {
 
         const checkUserInDb = await viewUserDetails(inputUserId);
         if (checkUserInDb.length === 0) {
-            res.status(404).send("Not Found. No user with specified ID");
+            res.status(404).send();
             return;
         }
 
         const retrievedImage = await getUserImageExecute(inputUserId);
         if (retrievedImage === null) {
-            res.status(404).send("Not Found. User has no image");
+            res.status(404).send();
             return;
         } else {
             const pathToImage =  `./storage/images/${retrievedImage}`;
@@ -43,7 +43,7 @@ const deleteImage: RequestHandler = async (req, res): Promise<void> => {
 
     const inputUserId = req.params.id as string;
     if (!intValidator(inputUserId) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -52,31 +52,31 @@ const deleteImage: RequestHandler = async (req, res): Promise<void> => {
         const token = req.headers['x-authorization'] as string;
         const userIdRetrievedByToken = await getUserIdFromToken(token);
         if (userIdRetrievedByToken === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         const checkUserInDb = await viewUserDetails(inputUserId);
         if (checkUserInDb.length === 0) {
-            res.status(404).send("Not Found. No user with specified ID");
+            res.status(404).send();
             return;
         }
 
         const retrievedImage = await getUserImageExecute(inputUserId);
         if (retrievedImage === null) {
-            res.status(404).send("Not Found. User has no image");
+            res.status(404).send();
             return;
         }
         
         if (userIdRetrievedByToken !== parseInt(inputUserId) ) {
-            res.status(403).send("Forbidden. Can not delete another user's profile photo");
+            res.status(403).send();
             return;
         }
 
 
         await fs.unlink(`./storage/images/${retrievedImage}`);
         await deleteUserImageExecute(inputUserId);
-        res.status(200).send("OK");
+        res.status(200).send();
 
     } catch (error) {
         Logger.error(error);
@@ -91,13 +91,13 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
     const imageTypeProvided = req.headers['content-type'] as string;
     
     if (!intValidator(inputUserId) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
     const acceptableImageFileFormatsList = ['image/png','image/jpeg','image/gif'];
     if (!acceptableImageFileFormatsList.includes(imageTypeProvided)) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -105,19 +105,19 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
         
         const checkUserInDb = await viewUserDetails(inputUserId);
         if (checkUserInDb.length === 0) {
-            res.status(404).send("Not Found. No user with specified ID");
+            res.status(404).send();
             return;
         }
 
         const token = req.headers['x-authorization'] as string;
         const userIdRetrievedByToken = await getUserIdFromToken(token);
         if (userIdRetrievedByToken === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         if (userIdRetrievedByToken !== parseInt(inputUserId) ) {
-            res.status(403).send("Forbidden. Can not change another user's profile photo");
+            res.status(403).send();
             return;
         }
 
@@ -127,12 +127,12 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
 
         if (retrievedImage === null) {
             await updateUserImage(inputUserId , newImageFileName);
-            res.status(201).send("Created (New image created)");
+            res.status(201).send();
             return;
         } else {
             await fs.unlink(`./storage/images/${retrievedImage}`);
             await updateUserImage(inputUserId, newImageFileName);
-            res.status(200).send("OK (Image updated).");
+            res.status(200).send();
             return;
         }
 

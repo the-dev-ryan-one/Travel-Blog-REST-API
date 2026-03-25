@@ -21,7 +21,7 @@ export const getBlog: RequestHandler = async (req, res) => {
     const validation = parseInt(blogToGet);
 
     if (isNaN(validation)) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -29,7 +29,7 @@ export const getBlog: RequestHandler = async (req, res) => {
 
         const validateBlogId = await checkBlogIdExistsHelper(blogToGet);
         if (validateBlogId !== true) {
-            res.status(404).send("Not Found. No blog found with id");
+            res.status(404).send();
             return;
         }
 
@@ -40,7 +40,7 @@ export const getBlog: RequestHandler = async (req, res) => {
             for (cityId of cityIdsList) {
                 const validateCityId = await checkCityIdExists (cityId);
                 if (validateCityId !== true) {
-                    res.status(400).send("Not Found. 1 or more cities not found");
+                    res.status(400).send();
                     return;
                 }
             }
@@ -60,7 +60,7 @@ export const addBlog: RequestHandler = async (req, res) => {
 
     const validated = await validate(schemas.blog_post, req.body);
     if (validated !== true) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -68,21 +68,21 @@ export const addBlog: RequestHandler = async (req, res) => {
 
         const validateCityId = await checkCityIdExists(req.body.cityId as number);
         if (!validateCityId) {
-            res.status(400).end();
+            res.status(400).send();
             return;
         }
 
         const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
 
         if (userId === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         const seriesString = req.body['series'];
 
         if (await blogModels.doesSeriesAlreadyExists(seriesString, String(userId)) ) {
-            res.status(403).send("Forbidden. Another user has already used this series");
+            res.status(403).send();
             return;
         }
 
@@ -101,7 +101,7 @@ export const deleteBlog: RequestHandler = async (req, res) => {
     const inputBlogId = req.params.id as string;
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -109,12 +109,12 @@ export const deleteBlog: RequestHandler = async (req, res) => {
 
         const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
         if (userId === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
         if (! await checkBlogIdExistsHelper(inputBlogId)) {
-            res.status(404).send("Not Found. No blog found with id");
+            res.status(404).send();
             return;
         }
 
@@ -122,20 +122,20 @@ export const deleteBlog: RequestHandler = async (req, res) => {
         const numberOfBlogComments = blogComments.length;
 
         if (numberOfBlogComments > 0) {
-            res.status(403).send("Forbidden. Can not delete a blog with one or more comments");
+            res.status(403).send();
             return;
         }
 
         const blogCreator = await getUserIdOfBlogCreator(inputBlogId);
 
         if (blogCreator !== userId) {
-            res.status(403).send("Forbidden. Only the creator of a blog may delete it");
+            res.status(403).send();
             return;
         }
 
         
         await blogModels.deleteBlogExecute(inputBlogId);
-        res.status(200).send("OK");
+        res.status(200).send();
 
     } catch (error) {
         Logger.error(error);
@@ -188,13 +188,13 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
     const inputBlogId = req.params.id as string;
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
     const validated = await validate(schemas.blog_patch, req.body);
     if (validated !== true) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -202,7 +202,7 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
 
         const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
         if (userId === null) {
-            res.status(401).send("Unauthorized");
+            res.status(401).send();
             return;
         }
 
@@ -211,14 +211,14 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
             for (catId of req.body.categoryIds) {
                 const validateId = await checkCategoryIdInDb(catId);
                 if (!validateId) {
-                    res.status(400).end();
+                    res.status(400).send();
                     return;
                 }
             }
         } else if (req.body.categoryIds) {
             const validateId = await checkCategoryIdInDb([req.body.categoryIds]);
             if (!validateId) {
-                res.status(400).end();
+                res.status(400).send();
                 return;
             }
         }
@@ -226,19 +226,19 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
 
         const checkBlogExists = await checkBlogIdExistsHelper(inputBlogId);
         if (checkBlogExists !== true) {
-            res.status(404).send("Not Found. No blog found with id");
+            res.status(404).send();
             return;
         }
 
         const creatorOfBlog =  await getUserIdOfBlogCreator(inputBlogId);
         if (userId !== creatorOfBlog) {
-            res.status(403).send("Forbidden. Only the creator of a blog may change it");
+            res.status(403).send();
             return;
         }
 
         const seriesofBlog = await getSeriesOfBlog(inputBlogId);
         if (seriesofBlog !== null && req.body['series']) {
-            res.status(403).send("Forbidden. May not change the series of a blog once it is set");
+            res.status(403).send();
             return;
         }
 
@@ -263,7 +263,7 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
 
 
         await updateBlogExecute(sqlClauses, sqlValues, inputBlogId, categoryIdsList);
-        res.status(200).send("OK");
+        res.status(200).send();
 
     } catch (error) {
         Logger.error(error);
@@ -276,7 +276,7 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
 
     const validated = await validate(schemas.blog_search, req.query);
     if (validated !== true) {
-        res.status(400).end();
+        res.status(400).send();
         return;
     }
 
@@ -293,7 +293,7 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
             for (element of categoriesList) {
                 const idExists = await checkCategoryIdInDb(element);
                 if (!idExists) {
-                    res.status(400).end();
+                    res.status(400).send();
                     return;
                 }
             }
@@ -302,7 +302,7 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
         if (req.query.interactedByMe === "true") {
             const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
             if (userId === null) {
-                res.status(401).send("Unauthorized");
+                res.status(401).send();
                 return;
             } else {
                 const retrivedBlogs = await blogModels.blogSearch(req.query , userId);
