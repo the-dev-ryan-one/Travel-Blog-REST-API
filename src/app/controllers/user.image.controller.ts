@@ -10,7 +10,7 @@ const getImage: RequestHandler = async (req, res): Promise<void> => {
     const inputUserId = req.params.id as string;
 
     if (!intValidator(inputUserId) ) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -43,7 +43,7 @@ const deleteImage: RequestHandler = async (req, res): Promise<void> => {
 
     const inputUserId = req.params.id as string;
     if (!intValidator(inputUserId) ) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -91,13 +91,13 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
     const imageTypeProvided = req.headers['content-type'] as string;
     
     if (!intValidator(inputUserId) ) {
-        res.status(400).send("Bad Request. input user ID param not valid");
+        res.status(400).end();
         return;
     }
 
     const acceptableImageFileFormatsList = ['image/png','image/jpeg','image/gif'];
     if (!acceptableImageFileFormatsList.includes(imageTypeProvided)) {
-        res.status(400).send("Bad Request. Invalid image supplied (possibly incorrect file type)");
+        res.status(400).end();
         return;
     }
 

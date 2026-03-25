@@ -15,7 +15,7 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
     const inputBlogId = req.params.id as string;
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -50,13 +50,13 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
     const imageTypeProvided = req.headers['content-type'] as string;
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).send("Bad Request. input blog ID param not valid");
+        res.status(400).end();
         return;
     }
 
     const acceptableImageFileFormatsList = ['image/png','image/jpeg','image/gif'];
     if (!acceptableImageFileFormatsList.includes(imageTypeProvided)) {
-        res.status(400).send("Bad Request. Invalid image supplied (possibly incorrect file type)");
+        res.status(400).end();
         return;
     }
 

@@ -15,7 +15,7 @@ export const getAllBlogReactions: RequestHandler = async (req, res) => {
     const validation = parseInt(id, 10);
 
     if (isNaN(validation)) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -51,12 +51,12 @@ export const reactToBlog: RequestHandler = async (req, res) => {
     Logger.http("Reacting to blog");
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
     if (!validReactions.includes(reaction)) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -102,7 +102,7 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
     Logger.http("Deleting Blog Reaction");
 
     if (!intValidator(req.params.id as string) ) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -141,7 +141,7 @@ export const getAllBlogComments: RequestHandler = async (req, res) => {
     const validation = parseInt(blogId, 10);
 
     if (isNaN(validation)) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -173,7 +173,7 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
 
     const validated = await validate(schemas.blog_comment_post, req.body);
     if (validated !== true) {
-        res.status(400).send("Bad request");
+        res.status(400).end();
         return;
     }
 

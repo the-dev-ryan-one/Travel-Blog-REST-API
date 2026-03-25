@@ -19,7 +19,7 @@ const register: RequestHandler = async (req, res): Promise<void> => {
     const validated = await validate(schemas.user_register, req.body);
     if (validated !== true) {
 
-        res.status(400).send("Bad request");
+        res.status(400).end();
         return;
 
     }
@@ -52,7 +52,7 @@ const login: RequestHandler = async (req, res): Promise<void> => {
     const validation = await validate(schemas.user_login , req.body);
 
     if (validation !== true) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -65,10 +65,6 @@ const login: RequestHandler = async (req, res): Promise<void> => {
         }
 
         const [user] = result;
-        console.log("%%%%%%%%%%%%%%%%%%%%%% ");
-        console.log([user]);
-        console.log(user.password);
-        console.log( req.body.password);
 
         if (user.password !== await hash(req.body.password) ) {
             res.status(401).send("Unauthorized. Incorrect email/password");
@@ -101,8 +97,6 @@ const logout: RequestHandler = async (req, res): Promise<void> => {
     try {
         const result = await userModels.logoutUser(token);
 
-        console.log("printing header : " , result);
-
         if (result == 0) {
             res.status(401).send("Unauthorized. No authorization Cannot log out if you are not authenticated" );
             return;
@@ -126,7 +120,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
     const validation = parseInt(id, 10);
 
     if ( isNaN(validation) ) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -146,8 +140,6 @@ const view: RequestHandler = async (req, res): Promise<void> => {
         const authQuery = "SELECT auth_token FROM user WHERE id = ?";
         const [authQueryResult] = await conn.query<RowDataPacket[]>(authQuery , [req.params.id]);
 
-        console.log("authQueryResult: " , authQueryResult);
-
         let isAuthenticated = false;
 
         if (authQueryResult[0].auth_token === ( req.headers['x-authorization'] as string ) ) {
@@ -157,8 +149,6 @@ const view: RequestHandler = async (req, res): Promise<void> => {
         }
 
         const [dataQueryResult] = await viewUserDetails(req.params.id as string) ;
-
-        console.log("dataQueryResult: " , dataQueryResult);
 
         if (isAuthenticated) {
 
@@ -193,18 +183,10 @@ const view: RequestHandler = async (req, res): Promise<void> => {
 
 const update: RequestHandler = async (req, res): Promise<void> => {
 
-    const inputUserId = req.params.id as string;
-    if ( await validate( schemas.user_edit , req.body ) !== true)  {
-        res.status(400).send("Bad Request");
-        return;
-    }
 
     try {
 
-        if ((await viewUserDetails(inputUserId)).length === 0) {
-            res.status(404).send("Not Found");
-            return;
-        }
+        const inputUserId = req.params.id as string;
 
         const token = req.headers['x-authorization'] as string;
         const authorisationCheck = await getUserIdFromToken(token);
@@ -214,8 +196,19 @@ const update: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        if (String(authorisationCheck) != inputUserId) {
+        if ((await viewUserDetails(inputUserId)).length === 0) {
+            res.status(404).send("Not Found");
+            return;
+        }
+
+
+        if (String(authorisationCheck) !== inputUserId) {
             res.status(403).send("Can not edit another user's information");
+            return;
+        }
+
+        if ( await validate( schemas.user_edit , req.body ) !== true)  {
+            res.status(400).end();
             return;
         }
 
@@ -287,7 +280,7 @@ const getSeries: RequestHandler = async (req, res) => {
     const parsedInt = parseInt(id, 10);
 
     if (isNaN(parsedInt)) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 

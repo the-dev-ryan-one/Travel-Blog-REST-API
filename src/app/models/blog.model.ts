@@ -544,7 +544,6 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
         query += ` ORDER BY blog.creation_date DESC, blog.id ASC`;
     }
 
-    console.log(query);
 
     const [queryResult] = await conn.query<RowDataPacket[]>(query, searchParametersList);
     conn.release();
@@ -559,7 +558,6 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
         }
     }
 
-    // console.log(JSON.stringify(queryResult, null, 2));
     
     let toReturn = queryResult.map((element) => ({
 
@@ -576,7 +574,6 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
 
     }));
 
-    console.log(JSON.stringify(searchQuery, null, 2));
 
     const pagStartIndex = parseInt(searchQuery.startIndex) || 0;
     if (searchQuery.count !== undefined) {

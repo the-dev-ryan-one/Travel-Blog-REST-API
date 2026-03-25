@@ -21,7 +21,7 @@ export const getBlog: RequestHandler = async (req, res) => {
     const validation = parseInt(blogToGet);
 
     if (isNaN(validation)) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -60,7 +60,7 @@ export const addBlog: RequestHandler = async (req, res) => {
 
     const validated = await validate(schemas.blog_post, req.body);
     if (validated !== true) {
-        res.status(400).send("Bad request");
+        res.status(400).end();
         return;
     }
 
@@ -68,7 +68,7 @@ export const addBlog: RequestHandler = async (req, res) => {
 
         const validateCityId = await checkCityIdExists(req.body.cityId as number);
         if (!validateCityId) {
-            res.status(400).send("Bad request");
+            res.status(400).end();
             return;
         }
 
@@ -101,7 +101,7 @@ export const deleteBlog: RequestHandler = async (req, res) => {
     const inputBlogId = req.params.id as string;
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).send("Bad Request");
+        res.status(400).end();
         return;
     }
 
@@ -188,13 +188,13 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
     const inputBlogId = req.params.id as string;
 
     if (!intValidator(inputBlogId) ) {
-        res.status(400).send("Bad Request. invalid param input");
+        res.status(400).end();
         return;
     }
 
     const validated = await validate(schemas.blog_patch, req.body);
     if (validated !== true) {
-        res.status(400).send("Bad request. invalid request body");
+        res.status(400).end();
         return;
     }
 
@@ -211,14 +211,14 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
             for (catId of req.body.categoryIds) {
                 const validateId = await checkCategoryIdInDb(catId);
                 if (!validateId) {
-                    res.status(400).send("Bad request. invalid catrgory id");
+                    res.status(400).end();
                     return;
                 }
             }
         } else if (req.body.categoryIds) {
             const validateId = await checkCategoryIdInDb([req.body.categoryIds]);
             if (!validateId) {
-                res.status(400).send("Bad request. invalid catrgory id");
+                res.status(400).end();
                 return;
             }
         }
@@ -276,7 +276,7 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
 
     const validated = await validate(schemas.blog_search, req.query);
     if (validated !== true) {
-        res.status(400).send("Bad request");
+        res.status(400).end();
         return;
     }
 
@@ -293,7 +293,7 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
             for (element of categoriesList) {
                 const idExists = await checkCategoryIdInDb(element);
                 if (!idExists) {
-                    res.status(400).send("Bad request");
+                    res.status(400).end();
                     return;
                 }
             }
