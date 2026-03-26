@@ -17,10 +17,9 @@ import {
 
 export const getBlog: RequestHandler = async (req, res) => {
 
-    const blogToGet = req.params.id as string;
-    const validation = parseInt(blogToGet);
+    const blogToGet = parseInt(req.params.id as string , 10);
 
-    if (isNaN(validation)) {
+    if (isNaN(blogToGet) ) {
         res.status(400).send();
         return;
     }
@@ -98,9 +97,9 @@ export const addBlog: RequestHandler = async (req, res) => {
 
 export const deleteBlog: RequestHandler = async (req, res) => {
 
-    const inputBlogId = req.params.id as string;
+    const inputBlogId = parseInt(req.params.id as string , 10);
 
-    if (!intValidator(inputBlogId) ) {
+    if (isNaN(inputBlogId) ) {
         res.status(400).send();
         return;
     }
@@ -185,9 +184,9 @@ export const getSeries: RequestHandler = async (req, res): Promise<void> => {
 
 export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
 
-    const inputBlogId = req.params.id as string;
+    const inputBlogId = parseInt(req.params.id as string , 10);
 
-    if (!intValidator(inputBlogId) ) {
+    if (isNaN(inputBlogId) ) {
         res.status(400).send();
         return;
     }

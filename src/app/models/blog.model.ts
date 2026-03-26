@@ -3,10 +3,12 @@ import Logger from "../../config/logger";
 import {getPool} from "../../config/db";
 import {ResultSetHeader, RowDataPacket} from "mysql2";
 
-const getBlogComments = async(blogId: string) : Promise<any[]> => {
+const getBlogComments = async(blogId: number) : Promise<any[]> => {
 
     Logger.info("getting blog comments");
     const conn = await getPool().getConnection();
+
+    console.log("&&&&&&", blogId);
 
     const query = `
     SELECT blog_comments.*, user.first_name, user.last_name
@@ -76,7 +78,7 @@ const getCities = async() : Promise<any[]> => {
 
 }
 
-const getReactions = async(blogId : string) : Promise<any[]> => {
+const getReactions = async(blogId : number) : Promise<any[]> => {
 
     Logger.info("Get all the reactions for a blog");
     const conn = await getPool().getConnection();
@@ -96,7 +98,7 @@ const getReactions = async(blogId : string) : Promise<any[]> => {
 
 }
 
-const checkBlogIdExistsHelper = async(blogId : string) : Promise<boolean> => {
+const checkBlogIdExistsHelper = async(blogId : number) : Promise<boolean> => {
 
     Logger.info("checking blog exists");
     const conn = await getPool().getConnection();
@@ -113,7 +115,7 @@ const checkBlogIdExistsHelper = async(blogId : string) : Promise<boolean> => {
     }
 }
 
-const getSpecificReaction = async (blogId: string, userId: string): Promise<any[]> => {
+const getSpecificReaction = async (blogId: number, userId: string): Promise<any[]> => {
 
     Logger.info("Getting specific blog reaction");
     const conn = await getPool().getConnection();
@@ -135,7 +137,7 @@ const getSpecificReaction = async (blogId: string, userId: string): Promise<any[
 
 }
 
-const deleteReaction = async(blogId : string , userId: number) : Promise<number> => {
+const deleteReaction = async(blogId : number , userId: number) : Promise<number> => {
 
     Logger.info("deleting blog reaction");
     const conn = await getPool().getConnection();
@@ -153,7 +155,7 @@ const deleteReaction = async(blogId : string , userId: number) : Promise<number>
 
 }
 
-const getUserIdOfBlogCreator= async(blogId : string): Promise<any> => {
+const getUserIdOfBlogCreator= async(blogId : number): Promise<any> => {
 
     Logger.info("getting ID of blog creator");
     const conn = await getPool().getConnection();
@@ -170,7 +172,7 @@ const getUserIdOfBlogCreator= async(blogId : string): Promise<any> => {
     }
 }
 
-const reactToBlogExecute = async (blogId: string, userId: number, reaction: string , updateFlag: boolean): Promise<any> => {
+const reactToBlogExecute = async (blogId: number, userId: number, reaction: string , updateFlag: boolean): Promise<any> => {
 
     Logger.info("reacting to blog");
     const conn = await getPool().getConnection();
@@ -244,7 +246,7 @@ const addBlogExecute  = async (requestBodyBlogObject: any , userId: string): Pro
 
 }
 
-const deleteBlogExecute = async (inputBlogId: string): Promise<number> => {
+const deleteBlogExecute = async (inputBlogId: number): Promise<number> => {
 
     Logger.info("deleting blog");
     const conn = await getPool().getConnection();
@@ -282,7 +284,7 @@ const commentParentIdIsNull = async (inputBlogId: number): Promise<boolean> => {
 
 }
 
-const addCommentToBlogExecute  = async (inputBlogId: string , comment: string, parentId: number, commenterUserId: string): Promise<any> => {
+const addCommentToBlogExecute  = async (inputBlogId: number , comment: string, parentId: number, commenterUserId: string): Promise<any> => {
 
     Logger.info("adding comment to blog");
     const conn = await getPool().getConnection();
@@ -300,7 +302,7 @@ const addCommentToBlogExecute  = async (inputBlogId: string , comment: string, p
 
 }
 
-const getBlogExecute  = async (blogToGet: string): Promise<any> => {
+const getBlogExecute  = async (blogToGet: number): Promise<any> => {
 
     Logger.info("getting a specific blog");
     const conn = await getPool().getConnection();
@@ -356,7 +358,7 @@ const getBlogExecute  = async (blogToGet: string): Promise<any> => {
 
 }
 
-const getBlogImageExecute  = async (inputBlogId: string): Promise<any> => {
+const getBlogImageExecute  = async (inputBlogId: number): Promise<any> => {
 
     Logger.info("getting blog image");
     const conn = await getPool().getConnection();
@@ -378,7 +380,7 @@ const getBlogImageExecute  = async (inputBlogId: string): Promise<any> => {
 
 }
 
-const updateBlogImage = async(inputBlogImage: string , newImageFileName: string ): Promise<any> => {
+const updateBlogImage = async(inputBlogImage: number , newImageFileName: string ): Promise<any> => {
 
     Logger.info("updating Blog image");
     const conn = await getPool().getConnection();
@@ -396,7 +398,7 @@ const updateBlogImage = async(inputBlogImage: string , newImageFileName: string 
 
 };
 
-const getSeriesOfBlog = async(inputBlogId: string): Promise<any> => {
+const getSeriesOfBlog = async(inputBlogId: number): Promise<any> => {
 
     Logger.info("getting blog series");
     const conn = await getPool().getConnection();
@@ -415,7 +417,7 @@ const getSeriesOfBlog = async(inputBlogId: string): Promise<any> => {
     }
 };
 
-const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inputBlogId: string, categoryIdsList: number[]): Promise<any> => {
+const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inputBlogId: number, categoryIdsList: number[]): Promise<any> => {
 
     Logger.info("Updating User Details");
     const conn = await getPool().getConnection();
@@ -423,7 +425,7 @@ const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inpu
     try {
 
         const query = `UPDATE blog SET ${sqlClauses.join(', ')} WHERE id = ?`;
-        const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues.concat(inputBlogId) );
+        const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues.concat(inputBlogId.toString()) );
 
         if (categoryIdsList && categoryIdsList.length > 0) {
             const query2 = "DELETE FROM blog_categories WHERE blog_id = ?";

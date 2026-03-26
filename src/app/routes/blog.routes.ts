@@ -9,9 +9,8 @@ import {
     getCities,
     updateBlog
 } from "../controllers/blog.controller";
-import {
+import deleteReactionFromBlog, {
     addCommentToBlog,
-    deleteReactionFromBlog,
     getAllBlogComments,
     getAllBlogReactions,
     reactToBlog

@@ -12,9 +12,9 @@ import fs from "mz/fs";
 
 export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
 
-    const inputBlogId = req.params.id as string;
+    const inputBlogId = parseInt(req.params.id as string , 10);
 
-    if (!intValidator(inputBlogId) ) {
+    if (isNaN(inputBlogId) ) {
         res.status(400).send();
         return;
     }
@@ -46,10 +46,11 @@ export const getBlogImage: RequestHandler = async (req, res): Promise<void> => {
 
 export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
 
-    const inputBlogId = req.params.id as string;
     const imageTypeProvided = req.headers['content-type'] as string;
 
-    if (!intValidator(inputBlogId) ) {
+    const inputBlogId = parseInt(req.params.id as string , 10);
+
+    if (isNaN(inputBlogId) ) {
         res.status(400).send();
         return;
     }

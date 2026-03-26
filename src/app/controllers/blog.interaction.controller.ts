@@ -11,11 +11,10 @@ export const getAllBlogReactions: RequestHandler = async (req, res) => {
 
     Logger.http("Get all the reactions for a blog");
 
-    const id = req.params.id as string;
-    const validation = parseInt(id, 10);
+    const id = parseInt(req.params.id as string , 10);
 
-    if (isNaN(validation)) {
-        res.status(400).end();
+    if (isNaN(id) ) {
+        res.status(400).send();
         return;
     }
 
@@ -43,14 +42,16 @@ export const getAllBlogReactions: RequestHandler = async (req, res) => {
 
 export const reactToBlog: RequestHandler = async (req, res) => {
 
-    const inputBlogId = req.params.id as string
     const authToken = req.headers['x-authorization'] as string
     const reaction = req.body['reaction'];
     const validReactions = ['REACTION_1', 'REACTION_2', 'REACTION_3', 'REACTION_4', 'REACTION_5'];
 
     Logger.http("Reacting to blog");
 
-    if (!intValidator(inputBlogId) ) {
+
+    const inputBlogId = parseInt(req.params.id as string , 10);
+
+    if (isNaN(inputBlogId) ) {
         res.status(400).send();
         return;
     }
@@ -97,11 +98,18 @@ export const reactToBlog: RequestHandler = async (req, res) => {
     }
 }
 
-export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
+const deleteReactionFromBlog: RequestHandler = async (req, res) => {
 
     Logger.http("Deleting Blog Reaction");
 
-    if (!intValidator(req.params.id as string) ) {
+    // if (!intValidator(req.params.id as string) ) {
+    //     res.status(400).send();
+    //     return;
+    // }
+
+    const inputBlogId = parseInt(req.params.id as string , 10);
+
+    if (isNaN(inputBlogId) ) {
         res.status(400).send();
         return;
     }
@@ -115,17 +123,17 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        if (!(await checkBlogIdExistsHelper(req.params.id as string)) ) {
+        if (!(await checkBlogIdExistsHelper(inputBlogId)) ) {
             res.status(404).send();
             return;
         }
         
-        if (await getSpecificReaction(req.params.id as string, String(userId) ) === null) {
+        if (await getSpecificReaction(inputBlogId, String(userId) ) === null) {
             res.status(403).send();
             return;
         }
 
-        await deleteReaction(req.params.id as string, userId);
+        await deleteReaction(inputBlogId, userId);
         res.status(200).send();
 
     } catch (error) {
@@ -134,13 +142,14 @@ export const deleteReactionFromBlog: RequestHandler = async (req, res) => {
         res.status(500).send();
     }
 }
+export default deleteReactionFromBlog
 
 export const getAllBlogComments: RequestHandler = async (req, res) => {
 
-    const blogId = req.params.id as string;
-    const validation = parseInt(blogId, 10);
 
-    if (isNaN(validation)) {
+    const blogId = parseInt(req.params.id as string, 10);
+
+    if (isNaN(blogId) ) {
         res.status(400).send();
         return;
     }
@@ -169,7 +178,12 @@ export const getAllBlogComments: RequestHandler = async (req, res) => {
 
 export const addCommentToBlog: RequestHandler = async (req, res) => {
 
-    const inputBlogId = req.params['id'] as string;
+    const inputBlogId = parseInt(req.params['id'] as string , 10);
+
+    if (isNaN(inputBlogId) ) {
+        res.status(400).send();
+        return;
+    }
 
     const validated = await validate(schemas.blog_comment_post, req.body);
     if (validated !== true) {
@@ -185,7 +199,6 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        // const blogId = req.params;
         const IdExists = await checkBlogIdExistsHelper( inputBlogId);
         if (IdExists !== true) {
             res.status(404).send();
