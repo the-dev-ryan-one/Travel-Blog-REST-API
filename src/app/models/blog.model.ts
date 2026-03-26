@@ -471,10 +471,12 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
         blog.series,
         blog.creation_date AS creationDate,
         COUNT(DISTINCT blog_reactions.reaction) AS numReactions,
-        GROUP_CONCAT(DISTINCT blog_categories.category_id) AS categoryIds from blog
+        GROUP_CONCAT(DISTINCT blog_categories.category_id ORDER BY blog_categories.category_id ASC) AS categoryIds from blog
         JOIN user on blog.creator_id = user.id
         LEFT JOIN blog_reactions on blog.id = blog_reactions.blog_id
         LEFT JOIN blog_categories on blog.id = blog_categories.blog_id`
+
+    // GROUP_CONCAT(DISTINCT blog_categories.category_id) AS categoryIds from blog
 
     const listOfConditionals = [];
     const searchParametersList = [];
