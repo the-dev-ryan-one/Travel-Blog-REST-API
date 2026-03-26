@@ -557,9 +557,9 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
     }
 
     if (searchQuery.sortBy) {
-        query += ` ORDER BY ${sortByDict[searchQuery.sortBy]} , blog.id DESC`;
+        query += ` ORDER BY ${sortByDict[searchQuery.sortBy]} , blog.id ASC`;
     } else {
-        query += ` ORDER BY blog.creation_date DESC, blog.id DESC`;
+        query += ` ORDER BY blog.creation_date DESC, blog.id ASC`;
     }
 
 
