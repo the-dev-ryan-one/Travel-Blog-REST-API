@@ -116,10 +116,9 @@ const view: RequestHandler = async (req, res): Promise<void> => {
 
     Logger.http("view user records");
 
-    const id = req.params.id as string;
-    const validation = parseInt(id, 10);
+    const id = parseInt(req.params.id as string, 10);
 
-    if ( isNaN(validation) ) {
+    if ( isNaN(id) ) {
         res.status(400).send();
         return;
     }
@@ -129,7 +128,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
     try {
 
         const userIdExistsQuery = "SELECT * from user WHERE id = ?";
-        const [userIdExistsQueryResult] = await conn.query<RowDataPacket[]>(userIdExistsQuery , [req.params.id]);
+        const [userIdExistsQueryResult] = await conn.query<RowDataPacket[]>(userIdExistsQuery , [id]);
 
         if (userIdExistsQueryResult.length === 0) {
             res.status(404).send();
@@ -138,7 +137,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
 
 
         const authQuery = "SELECT auth_token FROM user WHERE id = ?";
-        const [authQueryResult] = await conn.query<RowDataPacket[]>(authQuery , [req.params.id]);
+        const [authQueryResult] = await conn.query<RowDataPacket[]>(authQuery , [id]);
 
         let isAuthenticated = false;
 
@@ -148,7 +147,7 @@ const view: RequestHandler = async (req, res): Promise<void> => {
 
         }
 
-        const [dataQueryResult] = await viewUserDetails(req.params.id as string) ;
+        const [dataQueryResult] = await viewUserDetails(id) ;
 
         if (isAuthenticated) {
 
@@ -166,6 +165,8 @@ const view: RequestHandler = async (req, res): Promise<void> => {
             });
 
         }
+
+        console.log("***********5");
 
     } catch(err) {
 
@@ -186,7 +187,12 @@ const update: RequestHandler = async (req, res): Promise<void> => {
 
     try {
 
-        const inputUserId = req.params.id as string;
+        const inputUserId = parseInt(req.params.id as string);
+
+        if (isNaN(inputUserId)) {
+            res.status(400).send();
+            return;
+        }
 
         const token = req.headers['x-authorization'];
 
@@ -208,7 +214,7 @@ const update: RequestHandler = async (req, res): Promise<void> => {
         }
 
 
-        if (String(authorisationCheck) !== inputUserId) {
+        if (authorisationCheck !== inputUserId) {
             res.status(403).send();
             return;
         }

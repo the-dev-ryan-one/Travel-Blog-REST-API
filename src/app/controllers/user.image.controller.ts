@@ -7,9 +7,16 @@ import fs from "mz/fs";
 
 const getImage: RequestHandler = async (req, res): Promise<void> => {
 
-    const inputUserId = req.params.id as string;
+    // const inputUserId = req.params.id as string;
+    //
+    // if (!intValidator(inputUserId) ) {
+    //     res.status(400).send();
+    //     return;
+    // }
 
-    if (!intValidator(inputUserId) ) {
+    const inputUserId = parseInt(req.params.id as string , 10);
+
+    if (isNaN(inputUserId) ) {
         res.status(400).send();
         return;
     }
@@ -40,9 +47,16 @@ const getImage: RequestHandler = async (req, res): Promise<void> => {
 }
 
 const deleteImage: RequestHandler = async (req, res): Promise<void> => {
+    //
+    // const inputUserId = req.params.id as string;
+    // if (!intValidator(inputUserId) ) {
+    //     res.status(400).send();
+    //     return;
+    // }
 
-    const inputUserId = req.params.id as string;
-    if (!intValidator(inputUserId) ) {
+    const inputUserId = parseInt(req.params.id as string , 10);
+
+    if (isNaN(inputUserId) ) {
         res.status(400).send();
         return;
     }
@@ -68,7 +82,7 @@ const deleteImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
         
-        if (userIdRetrievedByToken !== parseInt(inputUserId) ) {
+        if (userIdRetrievedByToken !== inputUserId ) {
             res.status(403).send();
             return;
         }
@@ -87,13 +101,22 @@ const deleteImage: RequestHandler = async (req, res): Promise<void> => {
 
 const setImage: RequestHandler = async (req, res): Promise<void> => {
 
-    const inputUserId = req.params.id as string;
+    // const inputUserId = req.params.id as string;
     const imageTypeProvided = req.headers['content-type'] as string;
     
-    if (!intValidator(inputUserId) ) {
+    // if (!intValidator(inputUserId) ) {
+    //     res.status(400).send();
+    //     return;
+    // }
+
+    const inputUserId = parseInt(req.params.id as string , 10);
+
+    if (isNaN(inputUserId) ) {
         res.status(400).send();
         return;
     }
+
+
 
     const acceptableImageFileFormatsList = ['image/png','image/jpeg','image/gif'];
     if (!acceptableImageFileFormatsList.includes(imageTypeProvided)) {
@@ -116,7 +139,7 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
-        if (userIdRetrievedByToken !== parseInt(inputUserId) ) {
+        if (userIdRetrievedByToken !== inputUserId ) {
             res.status(403).send();
             return;
         }

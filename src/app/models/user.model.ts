@@ -53,7 +53,7 @@ const logoutUser  = async(token: string): Promise<number> => {
     return result.affectedRows;
 }
 
-const viewUserDetails = async(userId: string): Promise<RowDataPacket[]> => {
+const viewUserDetails = async(userId: number): Promise<RowDataPacket[]> => {
 
     const conn = await getPool().getConnection();
 
@@ -109,7 +109,7 @@ const getUserIdFromToken = async(tokenToFind: string): Promise<number|null> => {
 
 };
 
-const fetchHashedUserPassword = async(userId: string): Promise<any> => {
+const fetchHashedUserPassword = async(userId: number): Promise<any> => {
 
     Logger.info("fetching user password");
     const conn = await getPool().getConnection();
@@ -150,7 +150,7 @@ const checkIfEmailAlreadyExists = async (inputEmail: string): Promise<any> => {
 
 };
 
-const updateUserDetails = async(sqlClauses: string[], sqlValues: string[], inputUserId: string): Promise<any> => {
+const updateUserDetails = async(sqlClauses: string[], sqlValues: string[], inputUserId: number): Promise<any> => {
 
     Logger.info("Updating User Details");
     const conn = await getPool().getConnection();
@@ -158,7 +158,7 @@ const updateUserDetails = async(sqlClauses: string[], sqlValues: string[], input
     try {
 
         const query = `UPDATE user SET ${sqlClauses.join(', ')} WHERE id = ?`;
-        const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues.concat(inputUserId) );
+        const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues.concat(inputUserId.toString()) );
 
         return queryResult.affectedRows;
 
@@ -168,7 +168,7 @@ const updateUserDetails = async(sqlClauses: string[], sqlValues: string[], input
 
 };
 
-const getUserImageExecute = async(inputUserId: string): Promise<any> => {
+const getUserImageExecute = async(inputUserId: number): Promise<any> => {
 
     Logger.info("getting user image");
     const conn = await getPool().getConnection();
@@ -190,7 +190,7 @@ const getUserImageExecute = async(inputUserId: string): Promise<any> => {
 
 };
 
-const deleteUserImageExecute = async(inputUserId: string): Promise<number> => {
+const deleteUserImageExecute = async(inputUserId: number): Promise<number> => {
 
     Logger.info("deleting user image");
     const conn = await getPool().getConnection();
@@ -208,7 +208,7 @@ const deleteUserImageExecute = async(inputUserId: string): Promise<number> => {
 
 };
 
-const updateUserImage = async(inputUserId: string , newImageFileName: string ): Promise<any> => {
+const updateUserImage = async(inputUserId: number , newImageFileName: string ): Promise<any> => {
 
     Logger.info("getting user image");
     const conn = await getPool().getConnection();
