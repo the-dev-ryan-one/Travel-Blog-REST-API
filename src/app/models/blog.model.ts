@@ -223,7 +223,14 @@ const addBlogExecute  = async (requestBodyBlogObject: any , userId: string): Pro
 
     const title = String(requestBodyBlogObject['title']);
     const description = String(requestBodyBlogObject['description']);
-    const series = String(requestBodyBlogObject['series']) ?? null;
+
+    let series;
+    if (requestBodyBlogObject['series']) {
+        series = String(requestBodyBlogObject['series']);
+    } else {
+        series = null;
+    }
+    // const series = String(requestBodyBlogObject['series']) ?? null;
     const cityId = Number(requestBodyBlogObject['cityId']);
     const categoryIds = requestBodyBlogObject['categoryIds'] as number[];
 

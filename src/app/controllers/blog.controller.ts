@@ -57,13 +57,21 @@ export const getBlog: RequestHandler = async (req, res) => {
 
 export const addBlog: RequestHandler = async (req, res) => {
 
-    const validated = await validate(schemas.blog_post, req.body);
-    if (validated !== true) {
-        res.status(400).send();
-        return;
-    }
-
     try {
+
+        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
+        if (userId === null) {
+            res.status(401).send();
+            return;
+        }
+
+        const validated = await validate(schemas.blog_post, req.body);
+        if (validated !== true) {
+            res.status(400).send();
+            return;
+        }
+
+
 
         const validateCityId = await checkCityIdExists(req.body.cityId as number);
         if (!validateCityId) {
@@ -71,12 +79,7 @@ export const addBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
 
-        if (userId === null) {
-            res.status(401).send();
-            return;
-        }
 
         const seriesString = req.body['series'];
 
@@ -85,8 +88,10 @@ export const addBlog: RequestHandler = async (req, res) => {
             return;
         }
 
-        const blogId = await blogModels.addBlogExecute(req.body, String(userId) );
+
+        const blogId = await blogModels.addBlogExecute(req.body, String(userId));
         res.status(201).json({blogId});
+
 
     } catch (error) {
         Logger.error(error);
