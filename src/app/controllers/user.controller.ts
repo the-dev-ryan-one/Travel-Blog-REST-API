@@ -224,7 +224,7 @@ const update: RequestHandler = async (req, res): Promise<void> => {
         if (req.body['password']) {
 
             if (!req.body['currentPassword']) {
-                res.status(401).send();
+                res.status(400).send();
                 return;
             }
 
@@ -250,7 +250,7 @@ const update: RequestHandler = async (req, res): Promise<void> => {
         }
 
         if (req.body['currentPassword'] && !req.body['password']) {
-            res.status(400).send();
+            res.status(200).send();
             return;
         }
 
