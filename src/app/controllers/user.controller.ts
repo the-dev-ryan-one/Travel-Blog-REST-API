@@ -264,6 +264,11 @@ const update: RequestHandler = async (req, res): Promise<void> => {
 
         }
 
+        if(!req.body || Object.keys(req.body).length === 0 ) {
+            res.status(200).send();
+            return;
+        }
+
         const dbColNamesMapping: {[key: string]: string} = {
             firstName: 'first_name',
             lastName: 'last_name',
