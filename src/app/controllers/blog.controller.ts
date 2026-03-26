@@ -83,7 +83,7 @@ export const addBlog: RequestHandler = async (req, res) => {
 
         const seriesString = req.body['series'];
 
-        if (await blogModels.doesSeriesAlreadyExists(seriesString, String(userId)) ) {
+        if (await blogModels.doesSeriesAlreadyExists(seriesString, userId) ) {
             res.status(403).send();
             return;
         }
@@ -257,7 +257,8 @@ export const updateBlog: RequestHandler = async (req, res): Promise<void> => {
             title: 'title',
             description: 'description',
             cityId: 'city_id',
-            categoryIds: 'category_id'
+            categoryIds: 'category_id',
+            series: 'series'
         }
 
         const sqlClauses = [];

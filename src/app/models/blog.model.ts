@@ -195,7 +195,7 @@ const reactToBlogExecute = async (blogId: number, userId: number, reaction: stri
 
 }
 
-const doesSeriesAlreadyExists = async (seriesStringToCheck: string , currentUserId: string): Promise<boolean> => {
+const doesSeriesAlreadyExists = async (seriesStringToCheck: string , currentUserId: number): Promise<boolean> => {
 
     Logger.info("checking if series exists already");
     const conn = await getPool().getConnection();
@@ -424,7 +424,7 @@ const getSeriesOfBlog = async(inputBlogId: number): Promise<any> => {
     }
 };
 
-const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inputBlogId: number, categoryIdsList: number[]): Promise<any> => {
+const updateBlogExecute  = async(sqlClauses: string[], sqlValues: any[], inputBlogId: number, categoryIdsList: number[]): Promise<any> => {
 
     Logger.info("Updating User Details");
     const conn = await getPool().getConnection();
@@ -432,7 +432,9 @@ const updateBlogExecute  = async(sqlClauses: string[], sqlValues: string[], inpu
     try {
 
         const query = `UPDATE blog SET ${sqlClauses.join(', ')} WHERE id = ?`;
-        const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues.concat(inputBlogId.toString()) );
+        // const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues.concat(inputBlogId.toString()) );
+        sqlValues.push(inputBlogId)
+        const [queryResult] = await conn.query<ResultSetHeader>(query , sqlValues );
 
         if (categoryIdsList && categoryIdsList.length > 0) {
             const query2 = "DELETE FROM blog_categories WHERE blog_id = ?";
@@ -473,9 +475,14 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
         JOIN user on blog.creator_id = user.id
         LEFT JOIN blog_reactions on blog.id = blog_reactions.blog_id
         LEFT JOIN blog_categories on blog.id = blog_categories.blog_id`
-    
+
     const listOfConditionals = [];
     const searchParametersList = [];
+
+    if (searchQuery.categoryIds) {
+        query += ` JOIN blog_categories filterForBlogCat ON blog.id = filterForBlogCat.blog_id AND filterForBlogCat.category_id IN (?)`;
+        searchParametersList.push(searchQuery.categoryIds);
+    }
 
     if (searchQuery.q) {
 
@@ -483,12 +490,12 @@ const blogSearch = async ( searchQuery: any , userId: number )=> {
         searchParametersList.push(`%${searchQuery.q}%`, `%${searchQuery.q}%`);
 
     }
-
-    if (searchQuery.categoryIds) {
-
-        listOfConditionals.push("blog_categories.category_id IN (?)");
-        searchParametersList.push(searchQuery.categoryIds);
-    }
+    //
+    // if (searchQuery.categoryIds) {
+    //
+    //     listOfConditionals.push("blog_categories.category_id IN (?)");
+    //     searchParametersList.push(searchQuery.categoryIds);
+    // }
 
     if (searchQuery.cityIds) {
         listOfConditionals.push("blog.city_id IN (?)");
