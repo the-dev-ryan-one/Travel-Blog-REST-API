@@ -87,8 +87,11 @@ const deleteImage: RequestHandler = async (req, res): Promise<void> => {
             return;
         }
 
+        try {
+            await fs.unlink(`./storage/images/${retrievedImage}`);
+        } catch {
 
-        await fs.unlink(`./storage/images/${retrievedImage}`);
+        }
         await deleteUserImageExecute(inputUserId);
         res.status(200).send();
 
@@ -115,8 +118,6 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
         res.status(400).send();
         return;
     }
-
-
 
     const acceptableImageFileFormatsList = ['image/png','image/jpeg','image/gif'];
     if (!acceptableImageFileFormatsList.includes(imageTypeProvided)) {
@@ -152,8 +153,13 @@ const setImage: RequestHandler = async (req, res): Promise<void> => {
             await updateUserImage(inputUserId , newImageFileName);
             res.status(201).send();
             return;
+
         } else {
-            await fs.unlink(`./storage/images/${retrievedImage}`);
+
+            try {
+                await fs.unlink(`./storage/images/${retrievedImage}`);
+            } catch {
+            }
             await updateUserImage(inputUserId, newImageFileName);
             res.status(200).send();
             return;
