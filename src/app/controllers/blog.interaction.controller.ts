@@ -1,6 +1,6 @@
 import Logger from "../../config/logger";
 import {RequestHandler} from "express";
-import {addCommentToBlogExecute, commentParentIdIsNull, reactToBlogExecute, getUserIdOfBlogCreator, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments , getSpecificReaction, deleteReaction} from "../models/blog.model";
+import {checkCommentIdExists, addCommentToBlogExecute, commentParentIdIsNull, reactToBlogExecute, getUserIdOfBlogCreator, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments , getSpecificReaction, deleteReaction} from "../models/blog.model";
 import {getPool} from "../../config/db";
 import {RowDataPacket} from "mysql2";
 import {intValidator, validate} from "../services/validator";
@@ -206,6 +206,13 @@ export const addCommentToBlog: RequestHandler = async (req, res) => {
         }
 
         if (req.body['parentId'] != null) {
+
+            const commentExists = await checkCommentIdExists(req.body['parentId']);
+            if (!commentExists) {
+                res.status(404).send();
+                return;
+            }
+
             if (!await commentParentIdIsNull(req.body['parentId'])) {
                 res.status(403).send();
                 return;

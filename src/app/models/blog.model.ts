@@ -654,7 +654,27 @@ const checkCityIdExists = async ( inputCityId: any )=> {
 
 }
 
+const checkCommentIdExists = async ( inputCommentId: any )=> {
+    Logger.info("checking comment Id exists");
+    const conn = await getPool().getConnection();
+
+    try {
+
+        const query = "select * from blog_comments where id = ?";
+        const [queryResult] = await conn.query<RowDataPacket[]>(query, [inputCommentId]);
+
+        if (queryResult.length === 0) {
+            return false;
+        } else {
+            return true;
+        }
+
+    } finally {
+        conn.release();
+    }
+
+}
 
 
-export {checkCityIdExists, checkCategoryIdInDb, blogSearch, updateBlogExecute, getSeriesOfBlog, updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
+export {checkCommentIdExists, checkCityIdExists, checkCategoryIdInDb, blogSearch, updateBlogExecute, getSeriesOfBlog, updateBlogImage, getBlogImageExecute, getBlogExecute, addCommentToBlogExecute, commentParentIdIsNull, deleteBlogExecute, addBlogExecute, doesSeriesAlreadyExists, reactToBlogExecute, getCategories , getCities , getReactions, checkBlogIdExistsHelper, getBlogComments, getSpecificReaction, deleteReaction, getUserIdOfBlogCreator }
 

@@ -91,7 +91,12 @@ export const setBlogImage: RequestHandler = async (req, res): Promise<void> => {
             res.status(201).send();
             return;
         } else {
-            await fs.unlink(`./storage/images/${retrievedImage}`);
+
+            try {
+                await fs.unlink(`./storage/images/${retrievedImage}`);
+            } catch {
+
+            }
             await updateBlogImage(inputBlogId, newImageFileName);
             res.status(200).send();
             return;

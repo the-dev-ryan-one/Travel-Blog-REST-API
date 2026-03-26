@@ -311,6 +311,19 @@ export const getAllBlogs: RequestHandler = async (req, res) => {
             }
         }
 
+        if (req.query.cityIds) {
+
+            const cityIdArray = Array.isArray(req.query.cityIds) ? req.query.cityIds : [req.query.cityIds];
+
+            let id;
+            for (id of cityIdArray) {
+                if (!await checkCityIdExists(id)) {
+                    res.status(400).send();
+                    return;
+                }
+            }
+        }
+
         if (req.query.interactedByMe === "true") {
             const userId = await getUserIdFromToken(req.headers['x-authorization'] as string);
             if (userId === null) {
