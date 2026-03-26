@@ -88,6 +88,13 @@ export const addBlog: RequestHandler = async (req, res) => {
             return;
         }
 
+        let catId;
+        for (catId of req.body['categoryIds']) {
+            if (!await checkCategoryIdInDb(catId)) {
+                res.status(400).send();
+                return;
+            }
+        }
 
         const blogId = await blogModels.addBlogExecute(req.body, String(userId));
         res.status(201).json({blogId});
